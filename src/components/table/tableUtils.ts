@@ -1,12 +1,4 @@
-export function triggerHaptic(ms = 12) {
-  if (typeof window !== "undefined" && "vibrate" in navigator) {
-    try {
-      navigator.vibrate(ms);
-    } catch {
-      // ignore
-    }
-  }
-}
+export { triggerHaptic } from "@/lib/utils/haptics";
 
 export function normalizeText(text: string): string {
   return text

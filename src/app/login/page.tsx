@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { getInitials } from "@/lib/utils/format";
+import { triggerHaptic } from "@/lib/utils/haptics";
 
 type StaffProfile = {
   id: string;
@@ -233,9 +235,7 @@ export default function TerminalLoginPage() {
 
   function handleKeyPress(digit: string) {
     if (isSubmitting || pin.length >= 4) return;
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(8);
-    }
+    triggerHaptic(8);
     setErrorMessage("");
     const nextPin = pin + digit;
     setPin(nextPin);
@@ -247,18 +247,14 @@ export default function TerminalLoginPage() {
 
   function handleBackspace() {
     if (isSubmitting || pin.length === 0) return;
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(10);
-    }
+    triggerHaptic(10);
     setErrorMessage("");
     setPin((prev) => prev.slice(0, -1));
   }
 
   function handleClear() {
     if (isSubmitting) return;
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(12);
-    }
+    triggerHaptic(12);
     setErrorMessage("");
     setPin("");
   }
@@ -303,17 +299,6 @@ export default function TerminalLoginPage() {
       setErrorMessage(err instanceof Error ? err.message : "Sign-in failed");
       setIsRecoverySubmitting(false);
     }
-  }
-
-  function getInitials(name: string): string {
-    return (
-      name
-        .split(" ")
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase() || "ST"
-    );
   }
 
   return (
@@ -564,9 +549,7 @@ export default function TerminalLoginPage() {
                             key={tab.key}
                             type="button"
                             onClick={() => {
-                              if (typeof window !== "undefined" && navigator.vibrate) {
-                                navigator.vibrate(8);
-                              }
+                              triggerHaptic(8);
                               setRoleFilter(tab.key as any);
                             }}
                             className={`py-1 rounded-lg font-bold transition-all cursor-pointer text-center ${
@@ -607,9 +590,7 @@ export default function TerminalLoginPage() {
                                 key={member.id}
                                 type="button"
                                 onClick={() => {
-                                  if (typeof window !== "undefined" && navigator.vibrate) {
-                                    navigator.vibrate(8);
-                                  }
+                                  triggerHaptic(8);
                                   setSelectedStaff(member);
                                   setPin("");
                                   setErrorMessage("");

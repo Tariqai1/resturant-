@@ -13,6 +13,7 @@ import {
   SmartUpsellConfig,
   DEFAULT_UPSELL_CONFIG,
 } from "@/lib/types/offers";
+import { calculateGst } from "@/lib/billing/tax";
 
 import {
   MenuItem,
@@ -656,21 +657,17 @@ export default function CustomerTableOrderingPage({
     : 0;
   const discountedSubtotal = Math.max(0, subtotalCart - discountAmount);
 
-  const cgst = Math.round(discountedSubtotal * 0.025 * 100) / 100;
-  const sgst = Math.round(discountedSubtotal * 0.025 * 100) / 100;
-  const grandTotal = Math.round(discountedSubtotal + cgst + sgst);
+  const { cgst, sgst, grandTotal } = calculateGst(discountedSubtotal);
 
   const activeOrderSubtotal = (activeOrder?.order_items || []).reduce(
     (sum, item) => sum + Number(item.unit_price) * item.qty,
     0
   );
-  const activeOrderCgst =
-    Math.round(activeOrderSubtotal * 0.025 * 100) / 100;
-  const activeOrderSgst =
-    Math.round(activeOrderSubtotal * 0.025 * 100) / 100;
-  const activeOrderGrandTotal = Math.round(
-    activeOrderSubtotal + activeOrderCgst + activeOrderSgst
-  );
+  const {
+    cgst: activeOrderCgst,
+    sgst: activeOrderSgst,
+    grandTotal: activeOrderGrandTotal,
+  } = calculateGst(activeOrderSubtotal);
   const payableBillTotal =
     activeOrderGrandTotal > 0 ? activeOrderGrandTotal : grandTotal;
 

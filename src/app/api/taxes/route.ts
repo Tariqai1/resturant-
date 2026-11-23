@@ -7,6 +7,7 @@ import {
   setGstFilingStatus,
   GstFilingStatusValue,
 } from "@/lib/platform/state";
+import { calculateGst } from "@/lib/billing/tax";
 
 interface MonthlyTaxRecord {
   monthKey: string;
@@ -114,9 +115,10 @@ export async function GET(req: NextRequest) {
           const dateStr = b.paid_at || b.updated_at || ord.opened_at;
           const billDate = dateStr ? new Date(dateStr) : new Date();
           const subtotal = Number(b.subtotal) || (Number(b.total) ? Math.round((Number(b.total) / 1.05) * 100) / 100 : 0);
-          const tax = Number(b.tax_amount) || Math.round(subtotal * 0.05 * 100) / 100;
-          const cgst = Number(b.cgst_amount) || Math.round((tax / 2) * 100) / 100;
-          const sgst = Number(b.sgst_amount) || Math.round((tax / 2) * 100) / 100;
+          const fallbackGst = calculateGst(subtotal);
+          const tax = Number(b.tax_amount) || fallbackGst.taxAmount;
+          const cgst = Number(b.cgst_amount) || fallbackGst.cgst;
+          const sgst = Number(b.sgst_amount) || fallbackGst.sgst;
 
           paidBills.push({
             id: b.id,

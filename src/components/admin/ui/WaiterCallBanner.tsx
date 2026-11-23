@@ -2,6 +2,7 @@
 
 import React from "react";
 import AdminButton from "./AdminButton";
+import { triggerHaptic } from "@/lib/utils/haptics";
 
 export interface WaiterCall {
   id: string;
@@ -85,9 +86,7 @@ export default function WaiterCallBanner({
               <button
                 type="button"
                 onClick={() => {
-                  if (typeof window !== "undefined" && navigator.vibrate) {
-                    navigator.vibrate(15);
-                  }
+                  triggerHaptic(15);
                   onAcknowledge(call.id);
                 }}
                 className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"

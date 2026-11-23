@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveStaffContext } from "@/lib/auth/staff-context";
 import { safeSetTableStatus, safeFreeTableByNumber } from "@/lib/tables/table-status";
+import { calculateGst } from "@/lib/billing/tax";
 
 const isUuid = (val: unknown): val is string =>
   typeof val === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val);
@@ -207,8 +208,7 @@ export async function POST(request: NextRequest) {
       return sum + Number(item.qty) * rate;
     }, 0);
 
-    const taxAmount = Math.round(subtotal * 0.05 * 100) / 100; // 5% GST
-    const total = Math.round((subtotal + taxAmount) * 100) / 100;
+    const { taxAmount, grandTotal: total } = calculateGst(subtotal);
 
     // Check existing bill
     const { data: existingBill } = await admin

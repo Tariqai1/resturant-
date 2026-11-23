@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import AdminModal from "../ui/AdminModal";
 import AdminButton from "../ui/AdminButton";
 import AdminBadge from "../ui/AdminBadge";
+import VegBadge from "@/components/ui/VegBadge";
+import { triggerHaptic } from "@/lib/utils/haptics";
 
 export interface MenuItemRef {
   id: string;
@@ -139,9 +141,7 @@ export default function EditRunningOrderModal({
 
   // Stage an item to be added
   const handleStageDish = (dish: MenuItemRef, portion: "full" | "half" = "full") => {
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(10);
-    }
+    triggerHaptic(10);
     const unitPrice =
       portion === "half" && dish.half_price
         ? dish.half_price
@@ -193,9 +193,7 @@ export default function EditRunningOrderModal({
     setErrorMsg("");
 
     try {
-      if (typeof window !== "undefined" && navigator.vibrate) {
-        navigator.vibrate(15);
-      }
+      triggerHaptic(15);
 
       const res = await fetch("/api/orders/manage", {
         method: "POST",
@@ -236,9 +234,7 @@ export default function EditRunningOrderModal({
 
   // Update existing running item quantity
   const handleUpdateItemQty = async (itemId: string, newQty: number) => {
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(8);
-    }
+    triggerHaptic(8);
     // Optimistic update
     setItems((prev) =>
       prev
@@ -265,9 +261,7 @@ export default function EditRunningOrderModal({
 
   // Perform item removal (with optional reason & 5s Undo)
   const handleExecuteRemoval = async (item: RunningOrderItem, reason?: string) => {
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(12);
-    }
+    triggerHaptic(12);
 
     // Immediately remove from UI
     setItems((prev) => prev.filter((it) => it.id !== item.id));
@@ -376,17 +370,7 @@ export default function EditRunningOrderModal({
                   className="p-2.5 flex items-center justify-between hover:bg-slate-50 transition-colors"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-xs border shrink-0 flex items-center justify-center ${
-                        dish.is_veg ? "border-emerald-600" : "border-rose-600"
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          dish.is_veg ? "bg-emerald-600" : "bg-rose-600"
-                        }`}
-                      />
-                    </span>
+                    <VegBadge isVeg={dish.is_veg} className="shrink-0" />
                     <span className="text-xs font-bold text-slate-800 truncate">
                       {dish.name}
                     </span>
@@ -541,17 +525,7 @@ export default function EditRunningOrderModal({
                   <div key={it.id} className="p-3 flex items-center justify-between gap-3">
                     {/* Item info */}
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`w-2.5 h-2.5 rounded-xs border shrink-0 flex items-center justify-center ${
-                          isVeg ? "border-emerald-600" : "border-rose-600"
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            isVeg ? "bg-emerald-600" : "bg-rose-600"
-                          }`}
-                        />
-                      </span>
+                      <VegBadge isVeg={isVeg} className="shrink-0" />
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">

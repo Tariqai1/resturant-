@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { triggerHaptic } from "./tableUtils";
+import VegBadge from "@/components/ui/VegBadge";
+import { formatCurrency, formatRelativeDate } from "@/lib/utils/format";
 
 interface TableOrderHistoryProps {
   isOpen: boolean;
@@ -47,17 +49,6 @@ interface Order {
   closed_at: string | null;
   order_items: OrderItem[];
   bill: Bill | null;
-}
-
-function formatOrderDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
-  if (diffDays === 0) return `Today ${time}`;
-  if (diffDays === 1) return `Yesterday ${time}`;
-  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} ${time}`;
 }
 
 export default function TableOrderHistory({
@@ -159,7 +150,7 @@ export default function TableOrderHistory({
                       {order.status}
                     </span>
                     <span className="text-xs font-mono" style={{ color: "var(--ink-soft)" }}>
-                      {formatOrderDate(order.opened_at)}
+                      {formatRelativeDate(order.opened_at)}
                     </span>
                   </div>
                   {order.bill && (
@@ -175,9 +166,7 @@ export default function TableOrderHistory({
                     return (
                       <div key={item.id} className="flex justify-between items-start text-sm">
                         <div className="flex items-start gap-2 max-w-[70%]">
-                          <div className={`mt-1 flex-shrink-0 w-3 h-3 rounded-sm border ${item.menu_items.is_veg ? 'border-green-600' : 'border-red-600'} flex items-center justify-center`}>
-                            <div className={`w-1.5 h-1.5 rounded-full ${item.menu_items.is_veg ? 'bg-green-600' : 'bg-red-600'}`} />
-                          </div>
+                          <VegBadge isVeg={Boolean(item.menu_items?.is_veg)} className="mt-1 shrink-0" />
                           <div>
                             <p className={`font-medium ${isCancelled ? 'line-through opacity-60' : ''}`}>
                               {item.qty}x {item.menu_items.name}
@@ -195,7 +184,7 @@ export default function TableOrderHistory({
                           </div>
                         </div>
                         <div className={`font-mono text-xs ${isCancelled ? 'line-through opacity-60' : ''}`}>
-                          ₹{item.qty * item.unit_price}
+                          {formatCurrency(item.qty * item.unit_price)}
                         </div>
                       </div>
                     );
@@ -207,11 +196,11 @@ export default function TableOrderHistory({
                     <>
                       <div className="flex justify-between text-xs" style={{ color: "var(--ink-soft)" }}>
                         <span>Subtotal</span>
-                        <span>₹{order.bill.subtotal}</span>
+                        <span>{formatCurrency(order.bill.subtotal)}</span>
                       </div>
                       <div className="flex justify-between text-xs" style={{ color: "var(--ink-soft)" }}>
                         <span>Tax</span>
-                        <span>₹{order.bill.tax_amount}</span>
+                        <span>{formatCurrency(order.bill.tax_amount)}</span>
                       </div>
                       <div className="flex justify-between items-center mt-1 pt-1 border-t border-stone-200">
                         <div className="flex items-center gap-1 text-[11px] font-medium">
@@ -225,7 +214,7 @@ export default function TableOrderHistory({
                             </span>
                           )}
                         </div>
-                        <span className="font-bold text-sm">₹{order.bill.total}</span>
+                        <span className="font-bold text-sm">{formatCurrency(order.bill.total)}</span>
                       </div>
                     </>
                   ) : (
@@ -234,7 +223,7 @@ export default function TableOrderHistory({
                         <i className="fa-solid fa-file-invoice" /> Billing Pending
                       </span>
                       <span className="font-bold text-sm">
-                        ₹{order.order_items.filter(i => i.item_status !== 'cancelled').reduce((sum, item) => sum + (item.qty * item.unit_price), 0)}
+                        {formatCurrency(order.order_items.filter(i => i.item_status !== 'cancelled').reduce((sum, item) => sum + (item.qty * item.unit_price), 0))}
                       </span>
                     </div>
                   )}

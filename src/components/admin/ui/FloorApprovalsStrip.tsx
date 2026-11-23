@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import AdminButton from "./AdminButton";
+import { triggerHaptic } from "@/lib/utils/haptics";
 
 export interface PendingBatch {
   id: string;
@@ -199,9 +200,7 @@ export default function FloorApprovalsStrip({
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== "undefined" && navigator.vibrate) {
-                      navigator.vibrate(15);
-                    }
+                    triggerHaptic(15);
                     onApprove(batch);
                   }}
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"

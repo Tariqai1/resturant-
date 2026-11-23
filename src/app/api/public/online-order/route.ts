@@ -6,6 +6,7 @@ import {
   checkDeliveryServiceability,
   DEFAULT_RESTO_COORDINATES,
 } from "@/lib/geo/geo-utils";
+import { calculateGst } from "@/lib/billing/tax";
 
 type OrderItemPayload = {
   menuItemId: string;
@@ -239,8 +240,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const taxAmount = Math.round(subtotal * 0.05 * 100) / 100; // 5% GST
-    const totalAmount = Math.round((subtotal + taxAmount + deliveryFee) * 100) / 100;
+    const { taxAmount, grandTotal: subtotalWithTax } = calculateGst(subtotal);
+    const totalAmount = Math.round((subtotalWithTax + deliveryFee) * 100) / 100;
 
     // 5. Create Order in Database (with graceful virtual table fallback)
     let newOrder = null;
@@ -501,8 +502,9 @@ export async function GET(req: NextRequest) {
     const subtotal = bill
       ? Number(bill.subtotal)
       : rawItems.reduce((s: number, it: any) => s + (Number(it.unit_price) || 0) * (Number(it.qty) || 1), 0);
-    const taxAmount = bill ? Number(bill.tax_amount) : Math.round(subtotal * 0.05);
-    const total = bill ? Number(bill.total) : subtotal + taxAmount;
+    const { taxAmount: fallbackTax, grandTotal: fallbackTotal } = calculateGst(subtotal);
+    const taxAmount = bill ? Number(bill.tax_amount) : fallbackTax;
+    const total = bill ? Number(bill.total) : fallbackTotal;
     const orderType =
       tblNumber.includes("PU-") || firstNote.includes("[🛍️ Pickup") ? "pickup" : "delivery";
 

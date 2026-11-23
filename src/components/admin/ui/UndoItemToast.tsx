@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { triggerHaptic } from "@/lib/utils/haptics";
 
 export interface RemovedItemPayload {
   id: string;
@@ -65,9 +66,7 @@ export default function UndoItemToast({
           <button
             type="button"
             onClick={() => {
-              if (typeof window !== "undefined" && navigator.vibrate) {
-                navigator.vibrate(10);
-              }
+              triggerHaptic(10);
               onUndo(item);
             }}
             className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer flex items-center gap-1.5"

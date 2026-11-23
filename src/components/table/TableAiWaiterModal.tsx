@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { MenuItem, PortionType, CartMap, RestaurantFeatures, ActiveOrder } from "./TableTypes";
 import { triggerHaptic, getFoodEmoji } from "./tableUtils";
+import { calculateGst } from "@/lib/billing/tax";
 
 interface TableAiWaiterModalProps {
   isOpen: boolean;
@@ -285,8 +286,7 @@ export default function TableAiWaiterModal({
           (s, it) => s + Number(it.unit_price || 0) * (it.qty || 1),
           0
         );
-        const gst = Math.round(subtotal * 0.05 * 100) / 100;
-        const grandTotal = Math.round(subtotal + gst);
+        const { taxAmount: gst, grandTotal } = calculateGst(subtotal);
         const prepTime = activeOrder.prepEstimate?.minutes;
 
         const billMsg: ChatMessage = {

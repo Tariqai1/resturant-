@@ -5,6 +5,7 @@ import Link from "next/link";
 import FoodChefLoader from "@/components/FoodChefLoader";
 import MapLocationPicker, { SelectedLocationData } from "@/components/location/MapLocationPicker";
 import LiveDeliveryMapTracker from "@/components/location/LiveDeliveryMapTracker";
+import { calculateGst } from "@/lib/billing/tax";
 
 interface MenuItem {
   id: string;
@@ -461,8 +462,8 @@ export default function OnlineOrderingPage({
   }, [cartItemsList]);
 
   const deliveryFee = orderType === "delivery" ? deliverySettings?.deliveryFee || 0 : 0;
-  const taxAmount = Math.round(subtotal * 0.05 * 100) / 100;
-  const grandTotal = Math.round((subtotal + taxAmount + deliveryFee) * 100) / 100;
+  const { taxAmount, grandTotal: subtotalWithTax } = calculateGst(subtotal);
+  const grandTotal = Math.round((subtotalWithTax + deliveryFee) * 100) / 100;
 
   // Toggle Customer Favorite Dish
   const toggleFavorite = (dishId: string, e?: React.MouseEvent) => {

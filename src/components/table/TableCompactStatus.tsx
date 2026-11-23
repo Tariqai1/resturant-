@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ActiveOrder, OrderStage } from "./TableTypes";
 import { triggerHaptic } from "./tableUtils";
+import VegBadge from "@/components/ui/VegBadge";
 
 interface TableCompactStatusProps {
   activeOrder: ActiveOrder;
@@ -137,19 +138,7 @@ export default function TableCompactStatus({
           {activeOrder.order_items.map((it) => (
             <div key={it.id} className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`w-2.5 h-2.5 rounded-sm border shrink-0 flex items-center justify-center ${
-                    it.menu_items?.is_veg
-                      ? "border-green-600"
-                      : "border-red-600"
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      it.menu_items?.is_veg ? "bg-green-600" : "bg-red-600"
-                    }`}
-                  />
-                </span>
+                <VegBadge isVeg={Boolean(it.menu_items?.is_veg)} className="shrink-0" />
                 <span className="font-medium truncate" style={{ color: "var(--ink)" }}>
                   {it.qty}× {it.menu_items?.name || "Dish"}
                 </span>
