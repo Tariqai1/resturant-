@@ -52,7 +52,6 @@ export async function POST(request: NextRequest, { params }: SessionRouteContext
       .eq("table_id", table.id)
       .eq("session_token", cookieToken)
       .is("ended_at", null)
-      .gt("expires_at", new Date().toISOString())
       .maybeSingle();
 
     if (existingSession) {
@@ -63,7 +62,7 @@ export async function POST(request: NextRequest, { params }: SessionRouteContext
   }
 
   const expiresAt = new Date(Date.now() + WAITER_SESSION_MAX_AGE_SECONDS * 1000).toISOString();
-  const { data: session, error: sessionError } = await admin
+  let sessionQuery = await admin
     .from("table_sessions")
     .insert({
       table_id: table.id,
@@ -72,6 +71,20 @@ export async function POST(request: NextRequest, { params }: SessionRouteContext
     })
     .select("id, session_token")
     .single();
+
+  if (sessionQuery.error && /expires_at|column/i.test(sessionQuery.error.message || "")) {
+    sessionQuery = await admin
+      .from("table_sessions")
+      .insert({
+        table_id: table.id,
+        session_token: randomUUID().replaceAll("-", ""),
+      })
+      .select("id, session_token")
+      .single();
+  }
+
+  const session = sessionQuery.data;
+  const sessionError = sessionQuery.error;
 
   if (sessionError || !session) {
     console.error("Create waiter table session failed", { code: sessionError?.code });

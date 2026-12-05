@@ -385,14 +385,6 @@ export default function TableAiWaiterModal({
     setLoading(true);
 
     try {
-      const sessionBootstrap = await fetch(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
-        method: "POST",
-        headers: { "Cache-Control": "no-store" },
-      });
-      if (!sessionBootstrap.ok) {
-        throw new Error("Table session could not be started.");
-      }
-
       const aiMessageId = `msg_ai_${Date.now()}`;
       streamedTextRef.current = "";
       let streamedBill: BillSummaryData | null = null;
@@ -404,6 +396,58 @@ export default function TableAiWaiterModal({
         text: "",
         time: formatCurrentTime(),
       }]);
+
+      const legacyFallback = async () => {
+        const fallbackResponse = await fetch("/api/ai/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          body: JSON.stringify({
+            prompt: q,
+            menuItems,
+            categories,
+            restaurantId,
+            restaurantName,
+            tableToken,
+            preferences: preferenceUpdate,
+            chatHistory: messages.slice(-5).map((message) => ({
+              sender: message.sender,
+              text: message.text,
+              recommendedDishIds: message.dishes?.map((dish) => dish.id),
+            })),
+          }),
+        });
+        const fallbackData = await fallbackResponse.json().catch(() => null);
+        if (!fallbackResponse.ok || !fallbackData) throw new Error(fallbackData?.message || "AI waiter is unavailable.");
+
+        const fallbackDishes = Array.isArray(fallbackData.recommendedDishIds)
+          ? menuItems.filter((dish) => fallbackData.recommendedDishIds.includes(dish.id))
+          : [];
+        setMessages((prev) => prev.map((message) =>
+          message.id === aiMessageId
+            ? {
+                ...message,
+                text: fallbackData.message || "Aapke liye menu options taiyar hain.",
+                dishes: fallbackDishes.length ? fallbackDishes : undefined,
+                pairingTip: fallbackData.pairingTip || null,
+                quickSuggestions: Array.isArray(fallbackData.followUpSuggestions) && fallbackData.followUpSuggestions.length
+                  ? fallbackData.followUpSuggestions
+                  : ["Kuch meetha bhi dikhao", "Popular beverages", "Thode aur options dikhaiye"],
+                handoffRequested: Boolean(fallbackData.handoffRequested),
+              }
+            : message
+        ));
+      };
+
+      const sessionBootstrap = await fetch(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
+        method: "POST",
+        headers: { "Cache-Control": "no-store" },
+      });
+
+      if (!sessionBootstrap.ok) {
+        await legacyFallback();
+        setLoading(false);
+        return;
+      }
 
       const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
@@ -425,8 +469,9 @@ export default function TableAiWaiterModal({
       });
 
       if (!res.ok) {
-        const errorBody = await res.json().catch(() => null);
-        throw new Error(errorBody?.message || "AI waiter is unavailable.");
+        await legacyFallback();
+        setLoading(false);
+        return;
       }
 
       if (!res.body) throw new Error("AI waiter did not return a stream.");
