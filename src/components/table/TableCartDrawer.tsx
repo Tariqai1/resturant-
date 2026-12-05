@@ -97,7 +97,7 @@ export default function TableCartDrawer({
               const item = items.find((i) => i.id === id);
               if (!item) return null;
               const isHalf = portion === "half";
-              const unitPrice = isHalf ? Math.round(Number(item.price) * 0.6) : Number(item.price);
+              const unitPrice = isHalf ? Number(item.half_price) || Math.round(Number(item.price) * 0.6) : Number(item.price);
 
               return (
                 <div

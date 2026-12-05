@@ -63,7 +63,7 @@ export default function TableHeroBanner({
 
   return (
     <header
-      className="sticky top-0 z-30 px-3.5 sm:px-4 py-2.5 border-b backdrop-blur-md flex items-center justify-between"
+      className="sticky top-0 z-30 w-full gap-2 px-3 py-2 sm:px-4 sm:py-2.5 border-b backdrop-blur-md flex items-center justify-between"
       style={{
         backgroundColor: "var(--paper)",
         borderColor: "var(--hairline)",
@@ -76,7 +76,7 @@ export default function TableHeroBanner({
           triggerHaptic(10);
           onOpenProfileModal?.();
         }}
-        className="flex items-center gap-3 min-w-0 text-left cursor-pointer group active:scale-[0.98] transition-transform select-none"
+        className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0 text-left cursor-pointer group active:scale-[0.98] transition-transform select-none"
         title="Tap to view Restaurant Profile &amp; Chef's Specials"
       >
         {/* Restaurant Logo Avatar or Monogram */}
@@ -85,7 +85,7 @@ export default function TableHeroBanner({
             <img
               src={branding.logoUrl}
               alt={restaurantName}
-              className="w-11 h-11 rounded-2xl object-cover shadow-2xs border shrink-0 bg-white group-hover:shadow-xs transition-shadow"
+              className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl object-cover shadow-2xs border shrink-0 bg-white group-hover:shadow-xs transition-shadow"
               style={{ borderColor: "var(--hairline)" }}
             />
             <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-[8px] text-white shadow-xs">
@@ -94,7 +94,7 @@ export default function TableHeroBanner({
           </div>
         ) : (
           <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shadow-2xs border shrink-0 tracking-wider select-none group-hover:shadow-xs transition-shadow"
+            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center font-black text-xs sm:text-sm shadow-2xs border shrink-0 tracking-wider select-none group-hover:shadow-xs transition-shadow"
             style={{
               backgroundColor: "var(--brand-primary)",
               color: "var(--rust-text)",
@@ -110,7 +110,7 @@ export default function TableHeroBanner({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <h1
-              className="font-heading text-[15px] sm:text-base font-black tracking-tight leading-tight truncate group-hover:opacity-85 transition-opacity"
+              className="min-w-0 font-heading text-sm sm:text-base font-black tracking-tight leading-tight truncate group-hover:opacity-85 transition-opacity"
               style={{ color: "var(--ink)" }}
             >
               {restaurantName}
@@ -160,7 +160,7 @@ export default function TableHeroBanner({
             triggerHaptic(12);
             onOpenCallModal();
           }}
-          className={`flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl border transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs ${
+          className={`flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl border transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs ${
             waiterCooldown > 0
               ? "opacity-60 bg-stone-100 text-stone-500 border-stone-200"
               : "bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 border-amber-300"

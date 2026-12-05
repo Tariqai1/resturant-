@@ -644,7 +644,7 @@ export default function CustomerTableOrderingPage({
     const item = items.find((i) => i.id === dishId);
     if (!item) return sum;
     const isHalf = portion === "half";
-    const unitPrice = isHalf ? Math.round(Number(item.price) * 0.6) : Number(item.price);
+    const unitPrice = isHalf ? Number(item.half_price) || Math.round(Number(item.price) * 0.6) : Number(item.price);
     return sum + unitPrice * val.qty;
   }, 0);
 
@@ -998,6 +998,7 @@ export default function CustomerTableOrderingPage({
     paymentMode?: "upi" | "cash" | "card"
   ) {
     if (waiterCooldown > 0) return;
+    const requestNote = customNote || customCallNote.trim() || undefined;
     triggerHaptic(20);
     setIsCallingWaiter(true);
     setWaiterCallSuccess("");
@@ -1005,7 +1006,7 @@ export default function CustomerTableOrderingPage({
       const res = await fetch("/api/public/table/call-waiter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, type, customNote, paymentMode }),
+        body: JSON.stringify({ token, type, customNote: requestNote, paymentMode }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to notify staff");
@@ -1027,8 +1028,8 @@ export default function CustomerTableOrderingPage({
           ? "Baby High Chair request"
           : type === "ac"
           ? "AC temperature request"
-          : customNote
-          ? `Special request: "${customNote}"`
+          : requestNote
+          ? `Special request: "${requestNote}"`
           : "Staff assistance request";
 
       setWaiterCallSuccess(`${label} received! Staff buzzer is sounding.`);
@@ -1408,13 +1409,17 @@ export default function CustomerTableOrderingPage({
                 triggerHaptic(10);
                 setIsAiWaiterOpen(true);
               }}
-              className="relative group px-3.5 py-1.5 rounded-full text-xs font-bold border border-amber-300 bg-linear-to-r from-amber-50 via-orange-50 to-amber-100 hover:from-amber-100 hover:to-orange-100 text-amber-950 flex items-center gap-1.5 shadow-2xs hover:shadow-xs cursor-pointer transition-all active:scale-95"
+              aria-label="Ask AI Waiter for dish recommendations"
+              className="relative group px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-bold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 flex items-center gap-1.5 shadow-2xs hover:shadow-xs cursor-pointer transition-all active:scale-95"
             >
-              <span className="relative flex items-center justify-center w-4 h-4 text-amber-600 animate-ai-sparkle">
-                <i className="fa-solid fa-wand-magic-sparkles text-xs" />
+              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 text-white shadow-sm shrink-0">
+                <i className="fa-solid fa-robot text-[11px]" />
+                <i className="fa-solid fa-sparkles absolute -top-1 -right-1 text-[8px] text-amber-700 drop-shadow-sm" />
               </span>
-              <span className="font-bold tracking-tight">Ask AI Waiter</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping ml-0.5" />
+              <span className="font-bold tracking-tight whitespace-nowrap">
+                <span className="sm:hidden">Ask AI</span>
+                <span className="hidden sm:inline">Ask AI Waiter</span>
+              </span>
             </button>
           )}
         </div>
@@ -1752,11 +1757,17 @@ export default function CustomerTableOrderingPage({
         restaurantId={restaurantId}
         restaurantName={restaurantName}
         tableNumber={tableNumber}
+        tableToken={token}
         features={features}
         activeOrder={activeOrder}
         cart={cart}
         onAddToCart={(dishId, portion) => addToCart(dishId, portion)}
         onRemoveFromCart={(dishId, portion) => removeFromCart(dishId, portion)}
+        onCallStaff={(note) => {
+          setCustomCallNote(`AI assistant handoff: ${note.slice(0, 180)}`);
+          setIsAiWaiterOpen(false);
+          setIsCallModalOpen(true);
+        }}
       />
 
       {/* 10. Voice Ordering Modal */}

@@ -131,7 +131,7 @@ export default function AdminDataTable<T extends Record<string, any>>({
     <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
       {/* Table Container with Horizontal Scroll */}
       <div className="overflow-x-auto min-h-[300px]">
-        <table className="w-full text-left border-collapse text-xs">
+        <table className="w-full min-w-[700px] text-left border-collapse text-xs sm:min-w-full">
           {/* Sticky Table Header */}
           <thead className="bg-slate-50/80 border-b border-slate-200 sticky top-0 z-10 backdrop-blur-xs">
             <tr>

@@ -183,75 +183,83 @@ export default function TableRestaurantProfileModal({
         </div>
 
         {/* Quick Navigation Tabs */}
-        <div className="flex border-b px-3 pt-1 gap-1 shrink-0 bg-stone-50/60" style={{ borderColor: "var(--hairline, #E5E7EB)" }}>
+        <div role="tablist" aria-label="Restaurant information" className="flex border-b px-1.5 min-[380px]:px-3 pt-1 gap-0.5 min-[380px]:gap-1 shrink-0 bg-stone-50/60" style={{ borderColor: "var(--hairline, #E5E7EB)" }}>
           <button
             type="button"
             onClick={() => setActiveTab("specials")}
-            className={`flex-1 py-2 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "specials"}
+            className={`min-w-0 flex-1 px-1 min-[380px]:px-2 py-2 text-[10px] min-[380px]:text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1 ${
               activeTab === "specials"
                 ? "border-amber-500 text-amber-900"
                 : "border-transparent text-stone-500 hover:text-stone-800"
             }`}
           >
-            <i className="fa-solid fa-crown text-[11px] text-amber-500" />
-            <span>Chef&apos;s Specials</span>
+            <i className="hidden min-[380px]:inline-block fa-solid fa-crown text-[11px] text-amber-500" />
+            <span className="truncate">Specials</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("amenities")}
-            className={`flex-1 py-2 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "amenities"}
+            className={`min-w-0 flex-1 px-1 min-[380px]:px-2 py-2 text-[10px] min-[380px]:text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1 ${
               activeTab === "amenities"
                 ? "border-amber-500 text-amber-900"
                 : "border-transparent text-stone-500 hover:text-stone-800"
             }`}
           >
-            <i className="fa-solid fa-wifi text-[11px] text-blue-500" />
-            <span>WiFi &amp; Facilities</span>
+            <i className="hidden min-[380px]:inline-block fa-solid fa-wifi text-[11px] text-blue-500" />
+            <span className="truncate">Wi-Fi</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("reviews")}
-            className={`flex-1 py-2 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "reviews"}
+            className={`min-w-0 flex-1 px-1 min-[380px]:px-2 py-2 text-[10px] min-[380px]:text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1 ${
               activeTab === "reviews"
                 ? "border-amber-500 text-amber-900"
                 : "border-transparent text-stone-500 hover:text-stone-800"
             }`}
           >
-            <i className="fa-solid fa-heart text-[11px] text-rose-500" />
-            <span>Reviews</span>
+            <i className="hidden min-[380px]:inline-block fa-solid fa-heart text-[11px] text-rose-500" />
+            <span className="truncate">Reviews</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("hygiene")}
-            className={`flex-1 py-2 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "hygiene"}
+            className={`min-w-0 flex-1 px-1 min-[380px]:px-2 py-2 text-[10px] min-[380px]:text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center justify-center gap-1 ${
               activeTab === "hygiene"
                 ? "border-amber-500 text-amber-900"
                 : "border-transparent text-stone-500 hover:text-stone-800"
             }`}
           >
-            <i className="fa-solid fa-shield-check text-[11px] text-emerald-600" />
-            <span>Hygiene</span>
+            <i className="hidden min-[380px]:inline-block fa-solid fa-shield-check text-[11px] text-emerald-600" />
+            <span className="truncate">Hygiene</span>
           </button>
         </div>
 
         {/* Scrollable Tab Content Body */}
-        <div className="overflow-y-auto p-4 space-y-4 flex-1">
+        <div className="overflow-y-auto overscroll-contain p-3 min-[380px]:p-4 space-y-4 flex-1">
           {/* TAB 1: CHEF'S SIGNATURE SPECIALS */}
           {activeTab === "specials" && (
             <div className="space-y-3 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
                   <h3 className="font-heading text-sm font-black text-stone-900">
-                    👑 Must-Try Chef&apos;s Signature
+                    Must-Try Chef&apos;s Signature
                   </h3>
                   <p className="text-[11px] text-stone-500 mt-0.5">
                     Hand-crafted specialties loved by 95% of guests
                   </p>
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                <span className="shrink-0 text-[9px] min-[380px]:text-[10px] font-black uppercase tracking-wider px-1.5 min-[380px]:px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                   TOP PICKS
                 </span>
               </div>
@@ -271,11 +279,11 @@ export default function TableRestaurantProfileModal({
                     return (
                       <div
                         key={dish.id}
-                        className="p-3 rounded-2xl border bg-white flex items-center gap-3 shadow-2xs hover:shadow-xs transition-shadow"
+                        className="p-2.5 min-[380px]:p-3 rounded-2xl border bg-white flex items-center gap-2 min-[380px]:gap-3 shadow-2xs hover:shadow-xs transition-shadow"
                         style={{ borderColor: "var(--hairline, #E5E7EB)" }}
                       >
                         {/* Dish Photo or Food Emoji */}
-                        <div className="w-16 h-16 rounded-xl overflow-hidden bg-stone-100 shrink-0 border border-stone-200 relative">
+                        <div className="w-12 h-12 min-[380px]:w-16 min-[380px]:h-16 rounded-xl overflow-hidden bg-stone-100 shrink-0 border border-stone-200 relative">
                           {dish.photo_url ? (
                             <img
                               src={dish.photo_url}
@@ -303,13 +311,13 @@ export default function TableRestaurantProfileModal({
 
                         {/* Dish Details */}
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <h4 className="font-bold text-xs text-stone-900 truncate">
+                          <div className="flex min-w-0 items-start gap-1">
+                            <h4 className="min-w-0 flex-1 font-bold text-xs text-stone-900 whitespace-normal break-words">
                               {dish.name}
                             </h4>
                             {dish.is_bestseller && (
-                              <span className="text-[9px] font-black text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shrink-0">
-                                ★ Best
+                              <span className="text-[8px] min-[380px]:text-[9px] font-black text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shrink-0">
+                                Best
                               </span>
                             )}
                           </div>
@@ -319,7 +327,7 @@ export default function TableRestaurantProfileModal({
                           </div>
 
                           {dish.description && (
-                            <p className="text-[10px] text-stone-500 line-clamp-1 mt-0.5">
+                            <p className="text-[10px] text-stone-500 whitespace-normal break-words leading-snug mt-0.5">
                               {dish.description}
                             </p>
                           )}
@@ -334,7 +342,7 @@ export default function TableRestaurantProfileModal({
                                 triggerHaptic(12);
                                 onAddToCart(dish.id, "full", e);
                               }}
-                              className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-white border-2 shadow-2xs hover:bg-amber-50 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
+                              className="px-2 min-[380px]:px-3.5 py-1.5 rounded-xl text-[10px] min-[380px]:text-xs font-black uppercase bg-white border-2 shadow-2xs hover:bg-amber-50 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
                               style={{
                                 borderColor: "var(--rust, #FFBE0B)",
                                 color: "var(--ink, #1F2937)",

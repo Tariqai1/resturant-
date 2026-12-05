@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import AdminSidebar, { AdminViewType } from "@/components/admin/layout/AdminSidebar";
 import AdminHeader from "@/components/admin/layout/AdminHeader";
 import AdminBottomNav from "@/components/admin/layout/AdminBottomNav";
-import AdminKPICard from "@/components/admin/ui/AdminKPICard";
 import AdminDataTable, { ColumnDef, RowAction } from "@/components/admin/ui/AdminDataTable";
 import AdminBadge, { BadgeVariant } from "@/components/admin/ui/AdminBadge";
 import AdminButton from "@/components/admin/ui/AdminButton";
@@ -108,6 +107,11 @@ interface MenuItem {
   is_veg: boolean;
   is_available: boolean;
   description?: string;
+  ai_facts?: {
+    ingredients: string;
+    allergens: string;
+    spiceLevel: "mild" | "medium" | "hot" | "";
+  };
   has_half_portion?: boolean;
   half_price?: number;
   photo_url?: string | null;
@@ -195,6 +199,10 @@ export default function AdminPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [staffList, setStaffList] = useState<StaffRecord[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [dashboardMetrics, setDashboardMetrics] = useState({
+    todayRevenue: 0,
+    needsAttentionCount: 0,
+  });
 
   // Search & Filter States
   const [searchQuery, setSearchQuery] = useState("");
@@ -209,6 +217,9 @@ export default function AdminPage() {
   const [dishPrice, setDishPrice] = useState("");
   const [dishIsVeg, setDishIsVeg] = useState(true);
   const [dishDesc, setDishDesc] = useState("");
+  const [dishIngredients, setDishIngredients] = useState("");
+  const [dishAllergens, setDishAllergens] = useState("");
+  const [dishSpiceLevel, setDishSpiceLevel] = useState<"" | "mild" | "medium" | "hot">("");
   const [dishHasHalf, setDishHasHalf] = useState(false);
   const [dishHalfPrice, setDishHalfPrice] = useState("");
   const [halfPricingMode, setHalfPricingMode] = useState<"percentage" | "fixed">("percentage");
@@ -340,6 +351,10 @@ export default function AdminPage() {
       const res = await fetch("/api/dashboard");
       if (res.ok) {
         const data = await res.json();
+        setDashboardMetrics({
+          todayRevenue: Number(data.metrics?.todayRevenue) || 0,
+          needsAttentionCount: Number(data.metrics?.needsAttentionCount) || 0,
+        });
         if (data.restaurant) {
           setRestaurantId(data.restaurant.id || "");
           setRestaurantName(data.restaurant.name || "Restaurant");
@@ -511,6 +526,7 @@ export default function AdminPage() {
                 is_veg: Boolean(m.is_veg),
                 is_available: m.is_available !== false,
                 description: m.description,
+                ai_facts: m.ai_facts || { ingredients: "", allergens: "", spiceLevel: "" },
                 photo_url: m.photo_url || null,
                 has_half_portion: Boolean(m.has_half_portion),
                 half_price: m.half_price
@@ -639,9 +655,15 @@ export default function AdminPage() {
     return () => clearInterval(interval);
   }, [fetchData]);
 
-  // Derived KPI Metrics
+  // Derived dashboard metrics
   const activeTablesCount = tables.filter((t) => t.status === "occupied").length;
-  const totalRevenue = orders.reduce((sum, o) => sum + o.total_amount, 0);
+  const activeWaiterCallsCount = waiterCalls.filter((call) => call.status === "active").length;
+  const pendingApprovalCount = pendingApprovals.filter(
+    (batch) => batch.status === "awaiting_approval"
+  ).length;
+  const dashboardTables = [...tables]
+    .sort((first, second) => Number(second.status === "occupied") - Number(first.status === "occupied"))
+    .slice(0, 8);
 
   // Filtered Menu Items
   const filteredMenuItems = useMemo(() => {
@@ -715,6 +737,9 @@ export default function AdminPage() {
     setDishPrice("");
     setDishIsVeg(true);
     setDishDesc("");
+    setDishIngredients("");
+    setDishAllergens("");
+    setDishSpiceLevel("");
     setDishHasHalf(false);
     setHalfPricingMode("percentage");
     setHalfPercentage(60);
@@ -734,6 +759,9 @@ export default function AdminPage() {
     setDishPrice(String(dish.price));
     setDishIsVeg(dish.is_veg);
     setDishDesc(dish.description || "");
+    setDishIngredients(dish.ai_facts?.ingredients || "");
+    setDishAllergens(dish.ai_facts?.allergens || "");
+    setDishSpiceLevel(dish.ai_facts?.spiceLevel || "");
     setDishHasHalf(Boolean(dish.has_half_portion));
     setDishChannelVisibilityState(dish.channel_visibility || "all");
     if (dish.half_price) {
@@ -853,6 +881,11 @@ export default function AdminPage() {
             price: Number(dishPrice),
             isVeg: dishIsVeg,
             description: dishDesc.trim() || null,
+            aiFacts: {
+              ingredients: dishIngredients.trim(),
+              allergens: dishAllergens.trim(),
+              spiceLevel: dishSpiceLevel,
+            },
             hasHalfPortion: dishHasHalf,
             halfPrice: calculatedHalfPrice,
             photoUrl: primaryPhoto || null,
@@ -875,6 +908,11 @@ export default function AdminPage() {
                     price: Number(dishPrice),
                     is_veg: dishIsVeg,
                     description: dishDesc.trim(),
+                    ai_facts: {
+                      ingredients: dishIngredients.trim(),
+                      allergens: dishAllergens.trim(),
+                      spiceLevel: dishSpiceLevel,
+                    },
                     has_half_portion: dishHasHalf,
                     half_price: calculatedHalfPrice,
                     photo_url: primaryPhoto || null,
@@ -895,6 +933,11 @@ export default function AdminPage() {
                     price: Number(dishPrice),
                     is_veg: dishIsVeg,
                     description: dishDesc.trim(),
+                    ai_facts: {
+                      ingredients: dishIngredients.trim(),
+                      allergens: dishAllergens.trim(),
+                      spiceLevel: dishSpiceLevel,
+                    },
                     has_half_portion: dishHasHalf,
                     half_price: calculatedHalfPrice,
                     photo_url: primaryPhoto || null,
@@ -915,6 +958,11 @@ export default function AdminPage() {
             price: Number(dishPrice),
             isVeg: dishIsVeg,
             description: dishDesc.trim() || null,
+            aiFacts: {
+              ingredients: dishIngredients.trim(),
+              allergens: dishAllergens.trim(),
+              spiceLevel: dishSpiceLevel,
+            },
             hasHalfPortion: dishHasHalf,
             halfPrice: calculatedHalfPrice,
             photoUrl: primaryPhoto || null,
@@ -935,6 +983,11 @@ export default function AdminPage() {
             is_veg: dishIsVeg,
             is_available: true,
             description: dishDesc.trim(),
+            ai_facts: createdItem?.ai_facts || {
+              ingredients: dishIngredients.trim(),
+              allergens: dishAllergens.trim(),
+              spiceLevel: dishSpiceLevel,
+            },
             has_half_portion: dishHasHalf,
             half_price: calculatedHalfPrice,
             photo_url: primaryPhoto || null,
@@ -951,6 +1004,11 @@ export default function AdminPage() {
             is_veg: dishIsVeg,
             is_available: true,
             description: dishDesc.trim(),
+            ai_facts: {
+              ingredients: dishIngredients.trim(),
+              allergens: dishAllergens.trim(),
+              spiceLevel: dishSpiceLevel,
+            },
             has_half_portion: dishHasHalf,
             half_price: calculatedHalfPrice,
             photo_url: primaryPhoto || null,
@@ -1406,7 +1464,7 @@ export default function AdminPage() {
 
   // Page titles mapping
   const viewTitles: Record<AdminViewType, { title: string; breadcrumb: string[] }> = {
-    dashboard: { title: "Executive Dashboard", breadcrumb: ["Admin", "Analytics", "Dashboard"] },
+    dashboard: { title: "Overview", breadcrumb: ["Admin", "Overview"] },
     reports: { title: "Sales & Tax Reports", breadcrumb: ["Admin", "Analytics", "Reports"] },
     analytics: { title: "Dish Performance", breadcrumb: ["Admin", "Analytics", "Performance"] },
     floor: { title: "Live Floor Plan", breadcrumb: ["Admin", "Operations", "Floor Plan"] },
@@ -1469,177 +1527,91 @@ export default function AdminPage() {
           totalTablesCount={tables.length}
           onQuickAction={() => setIsAddDishOpen(true)}
           onSelectView={setCurrentView}
-          onOpenBulkPrice={() => setIsBulkPriceOpen(true)}
         />
 
         {/* View Canvas Container */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto space-y-4 sm:space-y-6 pb-24 md:pb-8">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto space-y-4 sm:space-y-6 pb-24 lg:pb-8">
           {/* ======================================================== */}
           {/* VIEW: DASHBOARD */}
           {/* ======================================================== */}
           {currentView === "dashboard" && (
-            <div className="space-y-4 sm:space-y-6">
-              {/* KPI Cards Grid (2-col on mobile, 3-col on tablet, 6-col on desktop) */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-4">
-                <AdminKPICard
-                  title="Today's Revenue"
-                  value={`₹${totalRevenue.toLocaleString("en-IN")}`}
-                  change="+14.2%"
-                  isPositive={true}
-                  subtext="vs yesterday"
-                  icon="fa-indian-rupee-sign"
-                  iconColor="purple"
-                />
-                <AdminKPICard
-                  title="Total Orders"
-                  value={orders.length}
-                  change="+8.5%"
-                  isPositive={true}
-                  subtext="vs yesterday"
-                  icon="fa-receipt"
-                  iconColor="blue"
-                />
-                <AdminKPICard
-                  title="Active Tables"
-                  value={`${activeTablesCount} / ${tables.length}`}
-                  subtext="Occupied right now"
-                  icon="fa-table-cells"
-                  iconColor="emerald"
-                />
-                <AdminKPICard
-                  title="Average Prep"
-                  value="14 min"
-                  change="-2 min"
-                  isPositive={true}
-                  subtext="Kitchen velocity"
-                  icon="fa-stopwatch"
-                  iconColor="amber"
-                />
-                <AdminKPICard
-                  title="Staff On Duty"
-                  value={staffList.length}
-                  subtext="Active members"
-                  icon="fa-users"
-                  iconColor="purple"
-                />
-                <AdminKPICard
-                  title="Menu Dishes"
-                  value={menuItems.length}
-                  subtext="Catalog items"
-                  icon="fa-bowl-food"
-                  iconColor="rose"
-                />
-              </div>
-
-              {/* Quick Actions Bar */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-600 animate-pulse" />
-                  <span>Restaurant Engine Online · Real-time sync enabled</span>
+            <div className="space-y-4 sm:space-y-5">
+              <section className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h1 className="text-lg font-bold text-slate-900">Today at {restaurantName}</h1>
+                  <p className="text-sm text-slate-500">Live service overview</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <AdminButton
-                    variant="outline"
-                    size="sm"
-                    leftIcon="fa-motorcycle"
-                    onClick={() => setCurrentView("online_orders")}
-                  >
-                    Online Store
-                  </AdminButton>
-                  <AdminButton
-                    variant="outline"
-                    size="sm"
-                    leftIcon="fa-table-cells"
+              </section>
+
+              <section
+                aria-label="Service attention"
+                className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3"
+              >
+                <span className="mr-1 text-xs font-semibold uppercase text-slate-500">Needs attention</span>
+                {activeWaiterCallsCount > 0 && (
+                  <button
+                    type="button"
                     onClick={() => setCurrentView("floor")}
+                    className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100"
                   >
-                    Floor Plan
-                  </AdminButton>
-                  <AdminButton
-                    variant="outline"
-                    size="sm"
-                    leftIcon="fa-fire-burner"
-                    onClick={() => setCurrentView("kitchen")}
+                    <i className="fa-solid fa-bell-concierge" />
+                    {activeWaiterCallsCount} waiter {activeWaiterCallsCount === 1 ? "call" : "calls"}
+                  </button>
+                )}
+                {pendingApprovalCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView("approvals")}
+                    className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-900 hover:bg-rose-100"
                   >
-                    Kitchen KDS
-                  </AdminButton>
-                  <AdminButton
-                    variant="primary"
-                    size="sm"
-                    leftIcon="fa-plus"
-                    onClick={() => setIsAddDishOpen(true)}
-                  >
-                    Add Dish
-                  </AdminButton>
-                </div>
-              </div>
-
-              {/* Live Floor Overview Grid */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Live Table Status
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Real-time dine-in occupancy across all floor zones
-                    </p>
-                  </div>
-                  <AdminButton
-                    variant="ghost"
-                    size="sm"
-                    rightIcon="fa-arrow-right"
+                    <i className="fa-solid fa-clipboard-check" />
+                    {pendingApprovalCount} {pendingApprovalCount === 1 ? "approval" : "approvals"}
+                  </button>
+                )}
+                {dashboardMetrics.needsAttentionCount > 0 && (
+                  <button
+                    type="button"
                     onClick={() => setCurrentView("floor")}
+                    className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-900 hover:bg-rose-100"
                   >
-                    View All Tables
-                  </AdminButton>
-                </div>
+                    <i className="fa-solid fa-triangle-exclamation" />
+                    {dashboardMetrics.needsAttentionCount} tables need attention
+                  </button>
+                )}
+                {activeWaiterCallsCount === 0 && pendingApprovalCount === 0 && dashboardMetrics.needsAttentionCount === 0 && (
+                  <span className="text-sm text-slate-600">No urgent service issues</span>
+                )}
+              </section>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                  {tables.map((t) => (
-                    <div
-                      key={t.id}
-                      onClick={() => {
-                        setSelectedQRTable(t);
-                      }}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer hover:shadow-sm ${
-                        t.status === "occupied"
-                          ? "bg-purple-50/60 border-purple-200"
-                          : "bg-slate-50 border-slate-200"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-bold text-slate-800">
-                          {t.table_number}
-                        </span>
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            t.status === "occupied"
-                              ? "bg-purple-600 animate-pulse"
-                              : "bg-slate-300"
-                          }`}
-                        />
-                      </div>
-                      <p className="text-[10px] text-slate-500 capitalize">
-                        {t.status === "occupied" ? "Occupied" : "Available"}
-                      </p>
-                    </div>
-                  ))}
+              <section aria-label="Today's service metrics" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <p className="text-sm font-medium text-slate-500">Paid sales today</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
+                    ₹{dashboardMetrics.todayRevenue.toLocaleString("en-IN")}
+                  </p>
                 </div>
-              </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <p className="text-sm font-medium text-slate-500">Open dine-in orders</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">{orders.length}</p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <p className="text-sm font-medium text-slate-500">Tables occupied</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
+                    {activeTablesCount}<span className="text-base font-medium text-slate-400"> / {tables.length}</span>
+                  </p>
+                </div>
+              </section>
 
-              {/* Recent Orders Section */}
-              <div className="space-y-3">
+              <section className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Active Kitchen & Table Orders
-                  </h3>
+                  <h2 className="text-sm font-bold text-slate-900">Live dine-in orders</h2>
                   <AdminButton
                     variant="ghost"
                     size="sm"
                     rightIcon="fa-arrow-right"
                     onClick={() => setCurrentView("orders")}
                   >
-                    View All Orders
+                    All orders
                   </AdminButton>
                 </div>
 
@@ -1716,7 +1688,49 @@ export default function AdminPage() {
                   emptyTitle="No orders yet"
                   emptySubtitle="Active table orders dispatched to kitchen will show up here."
                 />
-              </div>
+              </section>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">Floor snapshot</h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {activeTablesCount} occupied · {Math.max(tables.length - activeTablesCount, 0)} available
+                    </p>
+                  </div>
+                  <AdminButton
+                    variant="ghost"
+                    size="sm"
+                    rightIcon="fa-arrow-right"
+                    onClick={() => setCurrentView("floor")}
+                  >
+                    Floor plan
+                  </AdminButton>
+                </div>
+                {dashboardTables.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+                    {dashboardTables.map((table) => (
+                      <button
+                        key={table.id}
+                        type="button"
+                        onClick={() => setSelectedQRTable(table)}
+                        className={`flex min-h-16 flex-col justify-center rounded-lg border px-3 py-2 text-left transition-colors ${
+                          table.status === "occupied"
+                            ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
+                            : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                        }`}
+                      >
+                        <span className="text-sm font-semibold text-slate-900">{table.table_number}</span>
+                        <span className="mt-1 text-xs text-slate-600">
+                          {table.status === "occupied" ? "Occupied" : "Available"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="py-4 text-sm text-slate-500">No tables configured yet.</p>
+                )}
+              </section>
             </div>
           )}
 
@@ -2842,6 +2856,16 @@ export default function AdminPage() {
         </main>
       </div>
 
+      {["owner", "admin", "super_admin", "manager"].includes(currentUserRole) && (
+        <AdminBottomNav
+          currentView={currentView}
+          onSelectView={setCurrentView}
+          onOpenSidebar={() => setIsMobileSidebarOpen(true)}
+          activeTablesCount={activeTablesCount}
+          openOrdersCount={orders.length}
+        />
+      )}
+
       {/* ======================================================== */}
       {/* MODAL: ADD / EDIT DISH WITH MULTI-IMAGE & HALF-PORTION */}
       {/* ======================================================== */}
@@ -3352,6 +3376,48 @@ export default function AdminPage() {
               placeholder="Fresh cottage cheese simmered in rich tomato butter gravy"
               className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500 text-xs"
             />
+          </div>
+
+          <div className="border border-emerald-200 bg-emerald-50/50 rounded-xl p-3.5 space-y-3">
+            <div>
+              <h4 className="text-xs font-bold text-slate-800">Verified details for AI answers</h4>
+              <p className="text-[11px] text-slate-500 mt-0.5">Only enter confirmed ingredients and allergens. The AI will direct guests to staff when these details are blank.</p>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Ingredients</label>
+              <textarea
+                rows={2}
+                value={dishIngredients}
+                onChange={(e) => setDishIngredients(e.target.value)}
+                placeholder="Comma-separated confirmed ingredients"
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600 text-xs bg-white"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Allergens</label>
+                <input
+                  type="text"
+                  value={dishAllergens}
+                  onChange={(e) => setDishAllergens(e.target.value)}
+                  placeholder="e.g. peanuts, dairy, gluten"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600 text-xs bg-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Spice level</label>
+                <select
+                  value={dishSpiceLevel}
+                  onChange={(e) => setDishSpiceLevel(e.target.value as "" | "mild" | "medium" | "hot")}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600 text-xs bg-white"
+                >
+                  <option value="">Not verified</option>
+                  <option value="mild">Mild</option>
+                  <option value="medium">Medium</option>
+                  <option value="hot">Hot</option>
+                </select>
+              </div>
+            </div>
           </div>
         </div>
       </AdminModal>

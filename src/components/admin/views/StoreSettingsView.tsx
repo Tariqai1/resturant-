@@ -63,8 +63,13 @@ export default function StoreSettingsView({
   initialName = "Order Desk Restaurant",
 }: StoreSettingsViewProps) {
   const [storeName, setStoreName] = useState(initialName);
-  const [phone, setPhone] = useState("+91 98765 43210");
-  const [address, setAddress] = useState("Shop 12-14, Food Street, Indiranagar, Bengaluru, KA 560038");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [mapUrl, setMapUrl] = useState("");
+  const [openingHours, setOpeningHours] = useState("");
+  const [wifiSsid, setWifiSsid] = useState("");
+  const [wifiPassword, setWifiPassword] = useState("");
+  const [paymentMethods, setPaymentMethods] = useState("");
   const [gstin, setGstin] = useState("29ABCDE1234F1Z5");
   const [fssai, setFssai] = useState("11223344556677");
   const [serviceCharge, setServiceCharge] = useState(false);
@@ -98,6 +103,7 @@ export default function StoreSettingsView({
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const [onlineQrUrl, setOnlineQrUrl] = useState("");
 
@@ -105,10 +111,11 @@ export default function StoreSettingsView({
   useEffect(() => {
     async function loadAllSettings() {
       try {
-        const [delRes, themeRes, featRes] = await Promise.all([
+        const [delRes, themeRes, featRes, profileRes] = await Promise.all([
           fetch("/api/restaurant/delivery"),
           fetch("/api/restaurant/theme"),
           fetch("/api/restaurant/features"),
+          fetch("/api/restaurant/assistant-profile"),
         ]);
 
         if (delRes.ok) {
@@ -149,6 +156,18 @@ export default function StoreSettingsView({
             }
           }
         }
+
+        if (profileRes.ok) {
+          const profileData = await profileRes.json();
+          const profile = profileData.profile || {};
+          setPhone(profile.phone || "");
+          setAddress(profile.address || "");
+          setMapUrl(profile.mapUrl || "");
+          setOpeningHours(profile.openingHours || "");
+          setWifiSsid(profile.wifiSsid || "");
+          setWifiPassword(profile.wifiPassword || "");
+          setPaymentMethods(profile.paymentMethods || "");
+        }
       } catch (err) {
         console.error("Failed to load store settings:", err);
       } finally {
@@ -184,8 +203,9 @@ export default function StoreSettingsView({
 
   const handleSave = async () => {
     setIsSaving(true);
+    setSaveError("");
     try {
-      await Promise.all([
+      const responses = await Promise.all([
         fetch("/api/restaurant/delivery", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -223,12 +243,31 @@ export default function StoreSettingsView({
             aiSuggestionsLayout,
           }),
         }),
+        fetch("/api/restaurant/assistant-profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            address,
+            mapUrl,
+            phone,
+            openingHours,
+            wifiSsid,
+            wifiPassword,
+            paymentMethods,
+          }),
+        }),
       ]);
+
+      const failedResponse = responses.find((response) => !response.ok);
+      if (failedResponse) {
+        const failure = await failedResponse.json().catch(() => ({}));
+        throw new Error(failure.message || "Some settings could not be saved.");
+      }
 
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3500);
     } catch (err) {
-      console.error("Failed to save settings:", err);
+      setSaveError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
       setIsSaving(false);
     }
@@ -309,6 +348,13 @@ export default function StoreSettingsView({
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
           <i className="fa-solid fa-circle-check text-emerald-600" />
           <span>All store settings, branding, header logo, theme, and AI preferences saved successfully!</span>
+        </div>
+      )}
+
+      {saveError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+          <i className="fa-solid fa-circle-exclamation" />
+          <span>{saveError}</span>
         </div>
       )}
 
@@ -925,6 +971,62 @@ export default function StoreSettingsView({
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
+              placeholder="Enter the verified address guests should use"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block font-semibold text-slate-700 mb-1">Map Link (HTTPS)</label>
+            <input
+              type="url"
+              value={mapUrl}
+              onChange={(e) => setMapUrl(e.target.value)}
+              placeholder="https://maps.google.com/..."
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Opening Hours</label>
+            <textarea
+              rows={3}
+              value={openingHours}
+              onChange={(e) => setOpeningHours(e.target.value)}
+              placeholder="Mon-Sun, 11:00 AM-11:00 PM"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Payment Methods</label>
+            <input
+              type="text"
+              value={paymentMethods}
+              onChange={(e) => setPaymentMethods(e.target.value)}
+              placeholder="UPI, cash, Visa, Mastercard"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Guest Wi-Fi Network</label>
+            <input
+              type="text"
+              value={wifiSsid}
+              onChange={(e) => setWifiSsid(e.target.value)}
+              placeholder="Wi-Fi network name"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Guest Wi-Fi Password</label>
+            <input
+              type="password"
+              value={wifiPassword}
+              onChange={(e) => setWifiPassword(e.target.value)}
+              placeholder="Only enter if guests may receive it"
               className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500"
             />
           </div>

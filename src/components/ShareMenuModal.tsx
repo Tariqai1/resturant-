@@ -407,30 +407,30 @@ export default function ShareMenuModal({
 
       {/* Modal Backdrop */}
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200"
+        className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200"
         onClick={onClose}
       >
         {/* Modal Window Container */}
         <div
-          className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150"
+          className="w-full max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[92vh] animate-in zoom-in-95 duration-150"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header Bar */}
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-md shadow-purple-600/20">
+          <div className="px-3 py-3 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60 shrink-0">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-md shadow-purple-600/20 shrink-0">
                 <i className="fa-solid fa-qrcode text-base" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                     Table QR Studio &amp; Acrylic Standee
                   </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 whitespace-nowrap">
                     5-Star Print Studio
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
                   Design, preview, print, and export high-resolution table standees for your restaurant.
                 </p>
               </div>
@@ -447,12 +447,12 @@ export default function ShareMenuModal({
           </div>
 
           {/* Main 2-Column Content Area */}
-          <div className="flex-1 overflow-y-auto p-6 sm:p-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6 lg:p-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
               {/* ======================================================== */}
               {/* LEFT COLUMN: 5-STAR ACRYLIC STANDEE MOCKUP PREVIEW */}
               {/* ======================================================== */}
-              <div className="lg:col-span-5 flex flex-col items-center">
+              <div className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col items-center">
                 <div className="w-full max-w-[340px] flex flex-col items-center">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 font-mono flex items-center gap-1.5">
                     <i className="fa-solid fa-eye text-purple-600 text-xs" />
@@ -462,11 +462,10 @@ export default function ShareMenuModal({
                   {/* Standee Acrylic Card Mockup */}
                   <div
                     id="print-standee-card"
-                    className={`w-full rounded-3xl p-6 sm:p-7 shadow-2xl border-4 transition-all duration-300 relative overflow-hidden select-none flex flex-col items-center ${themeConfig.bgGradient}`}
+                    className={`w-full min-h-[400px] xl:min-h-[440px] print:min-h-[440px] rounded-3xl p-5 xl:p-7 shadow-2xl border-4 transition-all duration-300 relative overflow-hidden select-none flex flex-col items-center ${themeConfig.bgGradient}`}
                     style={{
                       borderColor: themeConfig.accentColor,
                       color: themeConfig.textColor,
-                      minHeight: "440px",
                     }}
                   >
                     {/* Corner luxury accent notches */}
@@ -701,7 +700,7 @@ export default function ShareMenuModal({
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex flex-col items-start gap-1 pt-1 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="button"
                       onClick={handleDownloadRawQr}
@@ -731,7 +730,7 @@ export default function ShareMenuModal({
                       type="text"
                       readOnly
                       value={customerMenuUrl}
-                      className="flex-1 px-3.5 py-2 text-xs font-mono text-slate-700 bg-transparent outline-none select-all"
+                      className="min-w-0 flex-1 px-3.5 py-2 text-xs font-mono text-slate-700 bg-transparent outline-none select-all"
                     />
                     <button
                       type="button"
@@ -771,15 +770,15 @@ export default function ShareMenuModal({
           </div>
 
           {/* Footer Bar */}
-          <div className="px-6 py-3.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
-            <span className="text-xs text-slate-500 font-medium">
+          <div className="px-3 py-2.5 sm:px-6 sm:py-3.5 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50/60 shrink-0">
+            <span className="hidden sm:block text-xs text-slate-500 font-medium mr-auto">
               Ready for commercial table placement &amp; acrylic card printing.
             </span>
 
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-200/70 bg-slate-100 transition-colors cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-200/70 bg-slate-100 transition-colors cursor-pointer"
             >
               Done / Close
             </button>

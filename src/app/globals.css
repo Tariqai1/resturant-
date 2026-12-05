@@ -25,6 +25,14 @@ html, body {
   width: 100%;
 }
 
+html:has(.fixed.inset-0[class~="z-40"]),
+html:has(.fixed.inset-0[class~="z-50"]),
+body:has(.fixed.inset-0[class~="z-40"]),
+body:has(.fixed.inset-0[class~="z-50"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 :root, [data-theme="amber"] {
   /* Default Theme: Amber Gold & Dark Roast Espresso */
   --brand-primary: #FFBE0B;

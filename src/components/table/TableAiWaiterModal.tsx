@@ -13,11 +13,13 @@ interface TableAiWaiterModalProps {
   restaurantId?: string;
   restaurantName: string;
   tableNumber?: string;
+  tableToken: string;
   features?: RestaurantFeatures;
   activeOrder?: ActiveOrder | null;
   cart?: CartMap;
   onAddToCart: (dishId: string, portion: PortionType) => void;
   onRemoveFromCart?: (dishId: string, portion: PortionType) => void;
+  onCallStaff: (note: string) => void;
 }
 
 interface BillItemDetail {
@@ -48,6 +50,9 @@ interface ChatMessage {
   pairingTip?: string | null;
   billSummary?: BillSummaryData | null;
   quickSuggestions?: string[];
+  handoffRequested?: boolean;
+  actionLink?: string;
+  actionLabel?: string;
   time: string;
 }
 
@@ -64,11 +69,13 @@ export default function TableAiWaiterModal({
   restaurantId = "",
   restaurantName,
   tableNumber = "T--",
+  tableToken,
   features,
   activeOrder,
   cart,
   onAddToCart,
   onRemoveFromCart,
+  onCallStaff,
 }: TableAiWaiterModalProps) {
   // Initial suggestions without ANY emojis
   const initialSuggestions = [
@@ -78,6 +85,12 @@ export default function TableAiWaiterModal({
     "Light meal under 250",
     "Desserts and coolers",
     "Mera bill kitna hua",
+  ];
+  const partySizePrompts = [
+    { label: "1 Person", prompt: "1 person ke liye quick meal suggest karo" },
+    { label: "2 People", prompt: "2 logon ke liye balanced dinner combo under 700" },
+    { label: "3-4 People", prompt: "3 se 4 logon ke liye complete family dinner meal combo" },
+    { label: "5+ Group", prompt: "5 ya us se zyada logon ke liye grand group feast" },
   ];
 
   const initialAiMessage: ChatMessage = {
@@ -93,16 +106,21 @@ export default function TableAiWaiterModal({
   const [activeDrawerTab, setActiveDrawerTab] = useState<"suggestions" | "party">("suggestions");
 
   const [messages, setMessages] = useState<ChatMessage[]>([initialAiMessage]);
+  const [preferences, setPreferences] = useState<{ diet?: string; spice?: string; maxBudget?: number }>({});
   const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [localQtyMap, setLocalQtyMap] = useState<Record<string, number>>({});
+  const [selectedPortions, setSelectedPortions] = useState<Record<string, PortionType>>({});
+  const [cartConfirmation, setCartConfirmation] = useState("");
+  const [lastGuestQuestion, setLastGuestQuestion] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [addedComboBatchId, setAddedComboBatchId] = useState<string | null>(null);
 
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<any>(null);
+  const streamedTextRef = useRef("");
 
   const searchAnimationSteps = [
     "Checking fresh kitchen menu...",
@@ -118,6 +136,16 @@ export default function TableAiWaiterModal({
       }, 120);
     }
   }, [messages, loading, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") return;
+    try {
+      const saved = sessionStorage.getItem(`od_ai_preferences_${tableToken}`);
+      if (saved) setPreferences(JSON.parse(saved));
+    } catch {
+      setPreferences({});
+    }
+  }, [isOpen, tableToken]);
 
   // Loading animation step cycle
   useEffect(() => {
@@ -147,36 +175,38 @@ export default function TableAiWaiterModal({
   if (!isOpen) return null;
 
   // Real-time cart quantity for a dish
-  const getDishQty = (dishId: string): number => {
+  const getDishQty = (dishId: string, portion: PortionType): number => {
     if (cart) {
-      const fullQty = cart[`${dishId}__full`]?.qty || 0;
-      const halfQty = cart[`${dishId}__half`]?.qty || 0;
-      const directQty = cart[dishId]?.qty || 0;
-      return fullQty + halfQty + directQty;
+      const portionQty = cart[`${dishId}__${portion}`]?.qty || 0;
+      const directQty = portion === "full" ? cart[dishId]?.qty || 0 : 0;
+      return portionQty + directQty;
     }
-    return localQtyMap[dishId] || 0;
+    return localQtyMap[`${dishId}__${portion}`] || 0;
   };
 
-  const handleAddDish = (dish: MenuItem) => {
+  const handleAddDish = (dish: MenuItem, portion: PortionType) => {
     triggerHaptic(14);
-    onAddToCart(dish.id, "full");
+    onAddToCart(dish.id, portion);
     setLocalQtyMap((prev) => ({
       ...prev,
-      [dish.id]: (prev[dish.id] || 0) + 1,
+      [`${dish.id}__${portion}`]: (prev[`${dish.id}__${portion}`] || 0) + 1,
     }));
+    setCartConfirmation(`${dish.name} (${portion}) added to your order`);
+    setTimeout(() => setCartConfirmation(""), 2800);
   };
 
-  const handleRemoveDish = (dish: MenuItem) => {
+  const handleRemoveDish = (dish: MenuItem, portion: PortionType) => {
     triggerHaptic(8);
-    onRemoveFromCart?.(dish.id, "full");
+    onRemoveFromCart?.(dish.id, portion);
     setLocalQtyMap((prev) => {
-      const current = prev[dish.id] || 0;
+      const key = `${dish.id}__${portion}`;
+      const current = prev[key] || 0;
       if (current <= 1) {
         const copy = { ...prev };
-        delete copy[dish.id];
+        delete copy[key];
         return copy;
       }
-      return { ...prev, [dish.id]: current - 1 };
+      return { ...prev, [key]: current - 1 };
     });
   };
 
@@ -187,9 +217,11 @@ export default function TableAiWaiterModal({
       onAddToCart(d.id, "full");
       setLocalQtyMap((prev) => ({
         ...prev,
-        [d.id]: (prev[d.id] || 0) + 1,
+        [`${d.id}__full`]: (prev[`${d.id}__full`] || 0) + 1,
       }));
     });
+    setCartConfirmation(`${dishes.length} dishes added to your order`);
+    setTimeout(() => setCartConfirmation(""), 2800);
     setAddedComboBatchId(batchKey);
     setTimeout(() => setAddedComboBatchId(null), 3000);
   };
@@ -266,6 +298,19 @@ export default function TableAiWaiterModal({
 
     setMessages((prev) => [...prev, userMsg]);
     setInputText("");
+    setLastGuestQuestion(q);
+
+    const preferenceUpdate = { ...preferences };
+    if (/\b(veg|vegetarian|jain)\b/i.test(q) && !/\b(non.?veg|chicken|mutton|fish)\b/i.test(q)) preferenceUpdate.diet = "veg";
+    if (/\b(non.?veg|chicken|mutton|fish)\b/i.test(q)) preferenceUpdate.diet = "nonveg";
+    if (/\b(not spicy|no spice|mild|kam teekha|kam tikha|teekha nahi|tikha nahi)\b/i.test(q)) preferenceUpdate.spice = "mild";
+    if (/\b(spicy|very spicy|teekha|tikha|mirchi)\b/i.test(q)) preferenceUpdate.spice = "hot";
+    const budgetMatch = q.match(/(?:under|below|less than|upto|up to|₹)\s*₹?\s*(\d{2,5})/i);
+    if (budgetMatch) preferenceUpdate.maxBudget = Number(budgetMatch[1]);
+    setPreferences(preferenceUpdate);
+    try {
+      sessionStorage.setItem(`od_ai_preferences_${tableToken}`, JSON.stringify(preferenceUpdate));
+    } catch {}
 
     // Check if query is asking for bill or live cooking status
     const qLower = q.toLowerCase();
@@ -340,65 +385,140 @@ export default function TableAiWaiterModal({
     setLoading(true);
 
     try {
-      const res = await fetch("/api/ai/recommend", {
+      const sessionBootstrap = await fetch(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Cache-Control": "no-store" },
+      });
+      if (!sessionBootstrap.ok) {
+        throw new Error("Table session could not be started.");
+      }
+
+      const aiMessageId = `msg_ai_${Date.now()}`;
+      streamedTextRef.current = "";
+      let streamedBill: BillSummaryData | null = null;
+      let handoffRequested = false;
+
+      setMessages((prev) => [...prev, {
+        id: aiMessageId,
+        sender: "ai",
+        text: "",
+        time: formatCurrentTime(),
+      }]);
+
+      const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `wa_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
         body: JSON.stringify({
-          prompt: q,
-          menuItems,
-          categories,
-          restaurantId,
-          restaurantName,
-          chatHistory: messages.slice(-5).map((m) => ({
-            sender: m.sender,
-            text: m.text,
-            recommendedDishIds: m.dishes?.map((d) => d.id),
+          requestId,
+          message: q,
+          cart,
+          history: messages.slice(-8).map((m) => ({
+            role: m.sender === "ai" ? "assistant" : "user",
+            content: m.text,
           })),
+          preferences: preferenceUpdate,
         }),
       });
 
-      const data = await res.json();
-      let matchedDishes: MenuItem[] = [];
-
-      if (data.ok && Array.isArray(data.recommendedDishIds)) {
-        matchedDishes = menuItems.filter((m) =>
-          data.recommendedDishIds.includes(m.id)
-        );
+      if (!res.ok) {
+        const errorBody = await res.json().catch(() => null);
+        throw new Error(errorBody?.message || "AI waiter is unavailable.");
       }
 
-      // Contextual follow-up suggestions with NO emojis
-      const followUps =
-        Array.isArray(data.followUpSuggestions) && data.followUpSuggestions.length > 0
-          ? data.followUpSuggestions
-          : [
-              "Kuch meetha bhi dikhao",
-              "Popular beverages",
-              "Thode aur options dikhaiye",
-            ];
+      if (!res.body) throw new Error("AI waiter did not return a stream.");
 
-      const aiMsg: ChatMessage = {
-        id: `msg_ai_${Date.now()}`,
-        sender: "ai",
-        text:
-          data.message ||
-          "Aapke taste aur mood ke hisaab se humne ye behtareen dishes chuni hain:",
-        dishes: matchedDishes.length > 0 ? matchedDishes : undefined,
-        pairingTip: data.pairingTip || null,
-        quickSuggestions: followUps,
-        time: formatCurrentTime(),
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      const applyUiEvent = (event: any) => {
+        if (event?.type === "cart_add" && typeof event.itemId === "string") {
+          onAddToCart(event.itemId, event.portion === "half" ? "half" : "full");
+        }
+        if (event?.type === "cart_remove" && typeof event.itemId === "string" && onRemoveFromCart) {
+          onRemoveFromCart(event.itemId, event.portion === "half" ? "half" : "full");
+        }
+        if (event?.type === "bill" && Array.isArray(event.items)) {
+          const subtotal = Number(event.subtotal || 0);
+          const { taxAmount: gst, grandTotal } = calculateGst(subtotal);
+          streamedBill = {
+            tableNumber: event.tableNumber || tableNumber,
+            status: activeOrder?.status || "open",
+            totalItems: event.items.reduce((sum: number, item: any) => sum + Number(item.qty || 0), 0),
+            subtotal,
+            gst,
+            grandTotal,
+            prepMinutes: activeOrder?.prepEstimate?.minutes || null,
+            items: event.items.map((item: any, index: number) => ({
+              id: `ai_bill_${index}`,
+              name: item.name || "Dish",
+              qty: Number(item.qty || 0),
+              price: Number(item.amount || 0),
+              status: item.status || "pending",
+              isVeg: true,
+            })),
+          };
+        }
+        if (event?.type === "staff_called") handoffRequested = true;
       };
 
-      setMessages((prev) => [...prev, aiMsg]);
-    } catch {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let boundary = buffer.indexOf("\n\n");
+        while (boundary >= 0) {
+          const frame = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          const lines = frame.split("\n");
+          const eventLine = lines.find((line) => line.startsWith("event:"));
+          const dataLine = lines.find((line) => line.startsWith("data:"));
+          if (!eventLine || !dataLine) {
+            boundary = buffer.indexOf("\n\n");
+            continue;
+          }
+          const eventName = eventLine.slice(6).trim();
+          const payload = JSON.parse(dataLine.slice(5).trim());
+
+          if (eventName === "text" && typeof payload.text === "string") {
+            streamedTextRef.current += payload.text;
+            setMessages((prev) => prev.map((message) =>
+              message.id === aiMessageId ? { ...message, text: streamedTextRef.current } : message
+            ));
+          } else if (eventName === "ui") {
+            applyUiEvent(payload);
+          } else if (eventName === "error") {
+            streamedTextRef.current = payload.message || "The AI waiter is temporarily unavailable.";
+          }
+
+          boundary = buffer.indexOf("\n\n");
+        }
+      }
+
+      if (streamedBill) {
+        setMessages((prev) => prev.map((message) =>
+          message.id === aiMessageId
+            ? { ...message, text: streamedTextRef.current || "Aapka live bill yahan hai:", billSummary: streamedBill, handoffRequested }
+            : message
+        ));
+      } else {
+        setMessages((prev) => prev.map((message) =>
+          message.id === aiMessageId
+            ? { ...message, text: streamedTextRef.current || "Aapke liye menu options taiyar hain.", handoffRequested }
+            : message
+        ));
+      }
+    } catch (error) {
       const errorMsg: ChatMessage = {
         id: `msg_err_${Date.now()}`,
         sender: "ai",
-        text: "Thoda network issue lag raha hai. Aap dobara poochh sakte hain ya niche diye options select kar sakte hain.",
-        quickSuggestions: [
-          "Top bestsellers",
-          "Spicy starters",
-          "Family dinner combo",
-        ],
+        text: error instanceof Error ? error.message : "Thoda network issue lag raha hai. Aap dobara poochh sakte hain.",
+        quickSuggestions: ["Top bestsellers", "Spicy starters", "Family dinner combo"],
         time: formatCurrentTime(),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -428,7 +548,7 @@ export default function TableAiWaiterModal({
 
       {/* Slide-up Bottom Sheet Modal */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-50 w-full max-w-lg mx-auto rounded-t-3xl border-t shadow-2xl flex flex-col h-[85vh] max-h-[750px] animate-in slide-in-from-bottom duration-300 overflow-hidden"
+        className="fixed bottom-0 left-0 right-0 z-50 w-full max-w-lg mx-auto rounded-t-2xl border border-stone-200 shadow-[0_12px_48px_rgba(15,23,42,0.16)] flex flex-col h-[85vh] max-h-[750px] animate-in slide-in-from-bottom duration-300 overflow-hidden"
         style={{
           backgroundColor: "var(--paper)",
           borderColor: "var(--hairline)",
@@ -442,26 +562,22 @@ export default function TableAiWaiterModal({
 
         {/* Chat Header */}
         <div
-          className="px-4 py-2.5 border-b flex items-center justify-between shrink-0 bg-white/70 backdrop-blur-md"
+          className="px-4 py-3 border-b flex items-center justify-between shrink-0 bg-white"
           style={{ borderColor: "var(--hairline)" }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative w-9 h-9 rounded-xl flex items-center justify-center bg-linear-to-br from-amber-400 via-orange-400 to-amber-500 text-stone-950 font-bold shadow-xs shrink-0">
-              <i className="fa-solid fa-wand-magic-sparkles text-sm text-stone-950 animate-ai-sparkle" />
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-50 text-emerald-700 border border-emerald-100 shrink-0">
+              <i className="fa-solid fa-message text-sm" />
             </div>
             <div className="min-w-0">
               <h2
-                className="text-xs font-bold leading-tight truncate flex items-center gap-1.5"
+                className="text-sm font-semibold leading-tight truncate flex items-center gap-1.5"
                 style={{ color: "var(--ink)" }}
               >
-                <span>AI Waiter &amp; Recommendation</span>
-                <span className="inline-flex items-center px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold tracking-wider uppercase">
-                  Table {tableNumber}
-                </span>
+                <span>Dining assistant</span>
               </h2>
-              <p className="text-[10px] truncate text-stone-500">
-                Live Food Concierge · {restaurantName || "Our Restaurant"}
+              <p className="text-[11px] truncate text-stone-500">
+                {restaurantName || "Our Restaurant"} · Table {tableNumber}
               </p>
             </div>
           </div>
@@ -470,16 +586,16 @@ export default function TableAiWaiterModal({
             <button
               type="button"
               onClick={handleRestartChat}
-              className="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-2 py-1.5 rounded-lg text-xs font-medium text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors flex items-center gap-1 cursor-pointer"
               title="Restart conversation"
             >
               <i className="fa-solid fa-rotate-right text-[10px]" />
-              <span>Reset</span>
+              <span className="hidden min-[380px]:inline">New chat</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-xs font-bold text-stone-600 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-stone-50 hover:bg-stone-100 border border-stone-200 flex items-center justify-center text-xs text-stone-600 transition-colors cursor-pointer"
               title="Close"
             >
               ✕
@@ -488,7 +604,7 @@ export default function TableAiWaiterModal({
         </div>
 
         {/* Scrollable Chat Stream */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0 bg-stone-50/50">
+        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5 min-h-0 bg-[#F7F8F7]">
           {messages.map((msg, msgIdx) => (
             <div
               key={msg.id}
@@ -499,9 +615,9 @@ export default function TableAiWaiterModal({
               {/* Sender label and time */}
               <div className="flex items-center gap-1.5 px-1 text-[10px] text-stone-400">
                 {msg.sender === "ai" ? (
-                  <span className="font-bold text-amber-800 flex items-center gap-1">
-                    <i className="fa-solid fa-utensils text-amber-600 text-[10px]" />
-                    <span>AI Assistant</span>
+                  <span className="font-semibold text-emerald-800 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                    <span>Assistant</span>
                   </span>
                 ) : (
                   <span className="font-semibold text-stone-600">You</span>
@@ -514,18 +630,44 @@ export default function TableAiWaiterModal({
               <div
                 className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-2xs ${
                   msg.sender === "user"
-                    ? "bg-stone-900 text-white rounded-tr-xs"
-                    : "bg-white text-stone-800 border border-stone-200/80 rounded-tl-xs"
+                    ? "bg-emerald-800 text-white rounded-tr-sm"
+                    : "bg-white text-stone-800 border border-stone-200 rounded-tl-sm"
                 }`}
               >
                 <p className="whitespace-pre-line font-medium">{msg.text}</p>
 
+                {(msg.handoffRequested || msg.actionLink) && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {msg.handoffRequested && (
+                      <button
+                        type="button"
+                        onClick={() => onCallStaff(lastGuestQuestion || msg.text)}
+                        className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
+                      >
+                        <i className="fa-solid fa-bell-concierge" />
+                        Call staff
+                      </button>
+                    )}
+                    {msg.actionLink && (
+                      <a
+                        href={msg.actionLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                      >
+                        <i className="fa-solid fa-map-location-dot" />
+                        {msg.actionLabel || "Open link"}
+                      </a>
+                    )}
+                  </div>
+                )}
+
                 {/* Chef's Pairing Tip */}
                 {msg.pairingTip && (
-                  <div className="mt-2.5 px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-200/90 text-[11px] text-amber-950 font-medium flex items-start gap-2 shadow-2xs">
-                    <i className="fa-solid fa-lightbulb text-amber-600 text-xs shrink-0 mt-0.5" />
+                  <div className="mt-2.5 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-100 text-[11px] text-emerald-950 font-medium flex items-start gap-2">
+                    <i className="fa-solid fa-lightbulb text-emerald-700 text-xs shrink-0 mt-0.5" />
                     <div className="leading-snug">
-                      <span className="font-extrabold text-amber-900 block text-[9px] uppercase tracking-wider mb-0.5">
+                      <span className="font-semibold text-emerald-900 block text-[10px] mb-0.5">
                         Chef's Pairing Tip
                       </span>
                       {msg.pairingTip}
@@ -538,19 +680,19 @@ export default function TableAiWaiterModal({
                   <div className="mt-3 p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
                     <div className="flex items-center justify-between border-b border-stone-200 pb-2">
                       <div className="flex items-center gap-1.5">
-                        <i className="fa-solid fa-receipt text-amber-600 text-xs" />
+                        <i className="fa-solid fa-receipt text-emerald-700 text-xs" />
                         <span className="font-bold text-xs text-stone-900">
                           Table {msg.billSummary.tableNumber} Receipt
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 uppercase">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-stone-100 text-stone-600 capitalize">
                         {msg.billSummary.status}
                       </span>
                     </div>
 
                     {msg.billSummary.prepMinutes && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-amber-800 font-semibold bg-amber-50 px-2 py-1 rounded-lg">
-                        <i className="fa-solid fa-hourglass-half text-[10px]" />
+                      <div className="flex items-center gap-1.5 text-[11px] text-stone-600 font-medium bg-stone-100 px-2 py-1 rounded-lg">
+                        <i className="fa-solid fa-hourglass-half text-[10px] text-emerald-700" />
                         <span>Estimated cooking time: ~{msg.billSummary.prepMinutes} mins</span>
                       </div>
                     )}
@@ -610,19 +752,22 @@ export default function TableAiWaiterModal({
                 {/* Attached Interactive Dish Cards */}
                 {msg.dishes && msg.dishes.length > 0 && (
                   <div className="mt-3 space-y-2 pt-2 border-t border-stone-100">
-                    <p className="text-[11px] font-bold text-amber-900 flex items-center gap-1">
-                      <i className="fa-solid fa-sparkles text-amber-600 text-xs shrink-0" />
-                      <span>Recommended Dishes ({msg.dishes.length}):</span>
+                    <p className="text-[11px] font-semibold text-stone-700 flex items-center gap-1.5">
+                      <i className="fa-solid fa-utensils text-emerald-700 text-[10px] shrink-0" />
+                      <span>Picked for you</span>
                     </p>
                     {msg.dishes.map((dish) => {
-                      const qty = getDishQty(dish.id);
+                      const supportsHalf = Boolean(dish.has_half_portion && features?.halfFullPortions !== false);
+                      const portion = selectedPortions[dish.id] || "full";
+                      const qty = getDishQty(dish.id, portion);
+                      const halfPrice = Number(dish.half_price) || Math.round(Number(dish.price) * 0.6);
                       const foodEmoji = getFoodEmoji(dish.name, dish.is_veg);
                       return (
                         <div
                           key={dish.id}
-                          className="p-2.5 rounded-xl border border-stone-200/90 bg-stone-50/70 hover:bg-stone-50 transition-colors flex items-center justify-between gap-2.5 shadow-2xs"
+                          className="p-2.5 rounded-xl border border-stone-200 bg-white hover:border-stone-300 transition-colors"
                         >
-                          {/* Dish info */}
+                          <div className="flex items-center justify-between gap-2.5">
                           <div className="flex items-start gap-2 min-w-0 flex-1">
                             {/* Veg / Non-veg dot */}
                             {dish.is_veg ? (
@@ -649,12 +794,12 @@ export default function TableAiWaiterModal({
                                 {dish.description || `${dish.is_veg ? "Veg" : "Non-Veg"} chef preparation`}
                               </p>
                               <div className="text-xs font-extrabold text-stone-900 mt-0.5">
-                                ₹{dish.price}
+                                ₹{portion === "half" ? halfPrice : dish.price}
+                                {portion === "half" && <span className="ml-1 text-[10px] font-medium text-stone-500">Half</span>}
                               </div>
                             </div>
                           </div>
 
-                          {/* Dish photo & Add Stepper */}
                           <div className="flex items-center gap-2 shrink-0">
                             {dish.photo_url ? (
                               <img
@@ -663,7 +808,7 @@ export default function TableAiWaiterModal({
                                 className="w-10 h-10 rounded-lg object-cover border border-stone-200"
                               />
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-amber-100/70 border border-amber-200/50 flex items-center justify-center text-lg">
+                                <div className="w-10 h-10 rounded-lg bg-stone-100 flex items-center justify-center text-lg">
                                 {foodEmoji}
                               </div>
                             )}
@@ -671,17 +816,17 @@ export default function TableAiWaiterModal({
                             {qty === 0 ? (
                               <button
                                 type="button"
-                                onClick={() => handleAddDish(dish)}
-                                className="h-7 px-3 rounded-lg text-[11px] font-extrabold uppercase tracking-wider border-2 border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer shadow-2xs flex items-center gap-1"
+                                onClick={() => handleAddDish(dish, portion)}
+                                className="h-8 px-3 rounded-lg text-[11px] font-semibold border border-emerald-700 text-emerald-800 bg-white hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
                               >
-                                <span>ADD</span>
-                                <span className="text-sm font-bold leading-none">+</span>
+                                <span>Add</span>
+                                <span className="text-sm leading-none">+</span>
                               </button>
                             ) : (
-                              <div className="h-7 flex items-center rounded-lg border-2 border-emerald-600 bg-emerald-600 text-white shadow-2xs overflow-hidden">
+                              <div className="h-8 flex items-center rounded-lg border border-emerald-700 bg-emerald-800 text-white overflow-hidden">
                                 <button
                                   type="button"
-                                  onClick={() => handleRemoveDish(dish)}
+                                  onClick={() => handleRemoveDish(dish, portion)}
                                   className="w-6 h-full flex items-center justify-center font-bold text-sm hover:bg-emerald-700 cursor-pointer transition-colors"
                                 >
                                   −
@@ -691,7 +836,7 @@ export default function TableAiWaiterModal({
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => handleAddDish(dish)}
+                                  onClick={() => handleAddDish(dish, portion)}
                                   className="w-6 h-full flex items-center justify-center font-bold text-sm hover:bg-emerald-700 cursor-pointer transition-colors"
                                 >
                                   +
@@ -699,6 +844,25 @@ export default function TableAiWaiterModal({
                               </div>
                             )}
                           </div>
+                          </div>
+                          {supportsHalf && (
+                            <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-stone-100 p-1" aria-label={`${dish.name} portion`}>
+                              {(["half", "full"] as const).map((option) => {
+                                const optionPrice = option === "half" ? halfPrice : Number(dish.price);
+                                return (
+                                  <button
+                                    key={option}
+                                    type="button"
+                                    onClick={() => setSelectedPortions((prev) => ({ ...prev, [dish.id]: option }))}
+                                    aria-pressed={portion === option}
+                                    className={`rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${portion === option ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+                                  >
+                                    {option === "half" ? "Half" : "Full"} · ₹{optionPrice}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -733,7 +897,7 @@ export default function TableAiWaiterModal({
                 )}
               </div>
 
-              {/* Quick suggestion pills (Option 1: Horizontal Carousel with auto-hide for earlier messages) */}
+              {/* Contextual suggestions stay with the latest assistant reply in carousel mode. */}
               {!isDrawerLayout &&
                 msg.quickSuggestions &&
                 msg.quickSuggestions.length > 0 &&
@@ -747,7 +911,7 @@ export default function TableAiWaiterModal({
                           type="button"
                           disabled={loading}
                           onClick={() => handleSend(sug)}
-                          className="px-3 py-1 rounded-full text-[11px] font-semibold border border-amber-300/80 bg-amber-50/90 hover:bg-amber-100 text-amber-950 transition-all active:scale-95 cursor-pointer shadow-2xs shrink-0"
+                          className="px-3 py-1.5 rounded-full text-[11px] font-medium border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 transition-colors active:scale-95 cursor-pointer shrink-0"
                         >
                           {sug}
                         </button>
@@ -761,15 +925,15 @@ export default function TableAiWaiterModal({
           {/* AI Typing Indicator */}
           {loading && (
             <div className="flex flex-col items-start space-y-1.5 animate-in fade-in duration-200">
-              <div className="flex items-center gap-1.5 px-1 text-[10px] text-amber-800 font-bold">
-                <i className="fa-solid fa-utensils text-amber-600 text-[10px]" />
-                <span>AI Assistant is thinking...</span>
+              <div className="flex items-center gap-1.5 px-1 text-[10px] text-emerald-800 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                <span>Thinking</span>
               </div>
-              <div className="rounded-2xl rounded-tl-xs px-4 py-3 bg-white border border-stone-200 shadow-2xs flex items-center gap-3">
+              <div className="rounded-2xl rounded-tl-sm px-4 py-3 bg-white border border-stone-200 flex items-center gap-3">
                 <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce [animation-delay:-0.3s]" />
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce [animation-delay:-0.15s]" />
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-bounce [animation-delay:-0.3s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-bounce [animation-delay:-0.15s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-bounce" />
                 </div>
                 <span className="text-xs font-medium text-stone-600 italic">
                   {searchAnimationSteps[loadingStep]}
@@ -781,70 +945,52 @@ export default function TableAiWaiterModal({
           <div ref={chatBottomRef} className="h-2" />
         </div>
 
-        {/* Option 2: Floating Collapsible Action Bar */}
-        {isDrawerLayout && (
-          <div className="px-3 py-1.5 bg-stone-50 border-t border-stone-200/80 flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveDrawerTab("suggestions");
-                  setIsDrawerOpen(true);
-                }}
-                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
-              >
-                <i className="fa-solid fa-bolt text-amber-600 text-[10px]" />
-                <span>Quick Ideas</span>
-              </button>
-              {features?.aiPartySizeCalc !== false && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveDrawerTab("party");
-                    setIsDrawerOpen(true);
-                  }}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
-                >
-                  <i className="fa-solid fa-user-group text-amber-600 text-[10px]" />
-                  <span>Party Size</span>
-                </button>
-              )}
-            </div>
-            <span className="text-[10px] text-stone-400 font-medium">Tap to view</span>
+        {/* Compact prompt tools keep the composer clear and the conversation readable. */}
+        {(isDrawerLayout || features?.aiPartySizeCalc !== false) && (
+        <div className="px-3 py-2 bg-white border-t border-stone-200 flex items-center gap-2 shrink-0">
+          {isDrawerLayout && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setActiveDrawerTab("suggestions");
+                setIsDrawerOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-full text-[11px] font-medium bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <i className="fa-solid fa-lightbulb text-emerald-700 text-[10px]" />
+              <span>Ideas</span>
+            </button>
+          )}
+          {features?.aiPartySizeCalc !== false && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setActiveDrawerTab("party");
+                setIsDrawerOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-full text-[11px] font-medium bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <i className="fa-solid fa-user-group text-emerald-700 text-[10px]" />
+              <span>For how many?</span>
+            </button>
+          )}
+        </div>
+        )}
+        {cartConfirmation && (
+          <div role="status" aria-live="polite" className="px-4 py-2 bg-emerald-50 border-t border-emerald-100 text-xs font-medium text-emerald-800 flex items-center gap-2 shrink-0">
+            <i className="fa-solid fa-circle-check" />
+            <span>{cartConfirmation}</span>
           </div>
         )}
 
-        {/* Option 1: Party Size Quick Selector (Single Row Horizontal Carousel) */}
-        {!isDrawerLayout && features?.aiPartySizeCalc !== false && (
-          <div className="px-3 py-1.5 bg-amber-50/60 border-t border-amber-100/70 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
-            <span className="text-[10px] font-bold text-amber-900 shrink-0 uppercase tracking-wide">
-              Party Size:
-            </span>
-            {[
-              { label: "1 Person", prompt: "1 person ke liye quick meal suggest karo" },
-              { label: "2 People", prompt: "2 logon ke liye balanced dinner combo under 700" },
-              { label: "3-4 People", prompt: "3 se 4 logon ke liye complete family dinner meal combo" },
-              { label: "5+ Group", prompt: "5 ya us se zyada logon ke liye grand group feast" },
-            ].map((p, idx) => (
-              <button
-                key={idx}
-                type="button"
-                disabled={loading}
-                onClick={() => handleSend(p.prompt)}
-                className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-white hover:bg-amber-100 text-stone-700 hover:text-stone-900 border border-amber-200 shrink-0 transition-colors shadow-2xs cursor-pointer"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Option 2: Collapsible Slide-up Mini Drawer */}
-        {isDrawerLayout && isDrawerOpen && (
+        {/* On-demand suggestions and group-size sheet */}
+        {isDrawerOpen && (
           <div className="absolute inset-x-0 bottom-0 z-30 bg-white border-t border-stone-200 rounded-t-2xl shadow-2xl p-4 animate-in slide-in-from-bottom duration-200 max-h-[65%] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
               <div className="flex items-center gap-2">
-                <i className={`fa-solid ${activeDrawerTab === "party" ? "fa-user-group" : "fa-bolt"} text-amber-600 text-xs`} />
+                <i className={`fa-solid ${activeDrawerTab === "party" ? "fa-user-group" : "fa-lightbulb"} text-emerald-700 text-xs`} />
                 <span className="text-xs font-bold text-stone-900">
                   {activeDrawerTab === "party" ? "Select Group / Party Size" : "Quick Food Suggestions"}
                 </span>
@@ -859,23 +1005,18 @@ export default function TableAiWaiterModal({
             </div>
             {activeDrawerTab === "party" ? (
               <div className="grid grid-cols-2 gap-2">
-                {[
-                  { label: "1 Person", prompt: "1 person ke liye quick meal suggest karo" },
-                  { label: "2 People", prompt: "2 logon ke liye balanced dinner combo under 700" },
-                  { label: "3-4 People", prompt: "3 se 4 logon ke liye complete family dinner meal combo" },
-                  { label: "5+ Group", prompt: "5 ya us se zyada logon ke liye grand group feast" },
-                ].map((p, idx) => (
+                {partySizePrompts.map((p) => (
                   <button
-                    key={idx}
+                    key={p.label}
                     type="button"
                     disabled={loading}
                     onClick={() => {
                       setIsDrawerOpen(false);
                       handleSend(p.prompt);
                     }}
-                    className="p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-amber-50 hover:border-amber-300 text-xs font-bold text-stone-800 text-left transition-colors cursor-pointer"
+                    className="p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 hover:border-stone-300 text-xs font-semibold text-stone-800 text-left transition-colors cursor-pointer"
                   >
-                    <div className="font-extrabold text-amber-900">{p.label}</div>
+                    <div className="font-semibold text-stone-800">{p.label}</div>
                     <div className="text-[10px] text-stone-500 font-normal truncate mt-0.5">{p.prompt}</div>
                   </button>
                 ))}
@@ -891,7 +1032,7 @@ export default function TableAiWaiterModal({
                       setIsDrawerOpen(false);
                       handleSend(sug);
                     }}
-                    className="p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-amber-50 hover:border-amber-300 text-xs font-semibold text-stone-800 text-left transition-colors cursor-pointer"
+                    className="p-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 hover:border-stone-300 text-xs font-medium text-stone-800 text-left transition-colors cursor-pointer"
                   >
                     {sug}
                   </button>
@@ -918,10 +1059,10 @@ export default function TableAiWaiterModal({
               <button
                 type="button"
                 onClick={handleToggleMic}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all active:scale-95 shrink-0 cursor-pointer border shadow-2xs ${
+                className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all active:scale-95 shrink-0 cursor-pointer border ${
                   isListening
                     ? "bg-rose-500 border-rose-600 text-white animate-pulse"
-                    : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800"
+                    : "bg-white border-stone-200 text-stone-600 hover:bg-stone-50 hover:border-stone-300"
                 }`}
                 title={isListening ? "Listening... Tap to stop" : "1-Tap Mic Voice Chat"}
               >
@@ -940,7 +1081,7 @@ export default function TableAiWaiterModal({
                 className={`w-full pl-3.5 pr-8 py-2.5 rounded-xl border text-xs focus:outline-none transition-all ${
                   isListening
                     ? "border-rose-400 bg-rose-50/50 text-rose-950 font-medium"
-                    : "border-stone-300 bg-stone-50 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-stone-900"
+                    : "border-stone-200 bg-stone-50 focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 text-stone-900"
                 }`}
               />
               {inputText && (
@@ -959,7 +1100,7 @@ export default function TableAiWaiterModal({
               disabled={!inputText.trim() || loading}
               className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer ${
                 inputText.trim() && !loading
-                  ? "bg-linear-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-amber-200"
+                  ? "bg-emerald-800 text-white hover:bg-emerald-900"
                   : "bg-stone-100 text-stone-400 cursor-not-allowed"
               }`}
               title="Send message"

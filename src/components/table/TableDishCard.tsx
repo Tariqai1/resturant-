@@ -96,7 +96,7 @@ export default function TableDishCard({
   const spiciness = getSpiciness(item.name);
 
   const fullPrice = Number(item.price);
-  const halfPrice = Math.round(fullPrice * 0.6);
+  const halfPrice = Number(item.half_price) || Math.round(fullPrice * 0.6);
   const currentQty =
     hasPortions && activePortion === "half" ? halfQty : fullQty;
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getDishHalfPortion, getDishHalfPrice } from "@/lib/platform/state";
 
 type OrderItemPayload = {
   menuItemId: string;
@@ -8,6 +9,17 @@ type OrderItemPayload = {
   qty: number;
   notes?: string;
 };
+
+function supportsHalfPortion(item: { id: string; name: string; price: number }): boolean {
+  const configured = getDishHalfPortion(item.id);
+  if (configured !== null) return configured;
+  if (Number(item.price) < 60) return false;
+  const name = item.name.toLowerCase();
+  if (["water", "coke", "pepsi", "soda", "beverage", "sprite", "thums up", "papad"].some((term) => name.includes(term))) {
+    return false;
+  }
+  return !["roti", "tandoori roti", "butter roti", "plain roti", "garlic naan", "butter naan", "plain naan"].includes(name);
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -60,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     const { data: menuItems, error: menuError } = await admin
       .from("menu_items")
-      .select("id, price, is_available")
+      .select("id, name, price, is_available")
       .eq("restaurant_id", table.restaurant_id)
       .in("id", itemIds);
 
@@ -77,6 +89,21 @@ export async function POST(request: NextRequest) {
         );
       }
       priceMap.set(mi.id, Number(mi.price));
+    }
+
+    const halfPriceMap = new Map<string, number>();
+    const halfEnabled = new Set<string>();
+    for (const mi of menuItems) {
+      halfPriceMap.set(mi.id, getDishHalfPrice(mi.id) ?? Math.round(Number(mi.price) * 0.6));
+      if (supportsHalfPortion({ id: mi.id, name: mi.name, price: Number(mi.price) })) halfEnabled.add(mi.id);
+    }
+
+    const unsupportedHalfItem = items.find((item) => item?.portion === "half" && !halfEnabled.has(item.menuItemId));
+    if (unsupportedHalfItem) {
+      return NextResponse.json(
+        { message: "Half portions are not available for one or more selected dishes. Please update your cart." },
+        { status: 400 }
+      );
     }
 
     // 3. Find or Create Open Order for this Table
@@ -137,7 +164,7 @@ export async function POST(request: NextRequest) {
         const cleanQty = Math.max(1, Math.min(30, Math.floor(Number(i.qty)) || 1));
         const basePrice = priceMap.get(i.menuItemId)!;
         const portion = i.portion === "half" ? "half" : "full";
-        const unitPrice = portion === "half" ? Math.round(basePrice * 0.6) : basePrice;
+        const unitPrice = portion === "half" ? halfPriceMap.get(i.menuItemId) || Math.round(basePrice * 0.6) : basePrice;
         const portionLabel = portion === "half" ? "Half Portion" : "";
         const cleanNotes = i.notes
           ? (portionLabel && !i.notes.includes("Half") ? `${portionLabel} • ${i.notes}` : i.notes).trim().slice(0, 200)

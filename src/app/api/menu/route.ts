@@ -17,6 +17,56 @@ import {
   DishChannelVisibility,
 } from "@/lib/platform/state";
 
+type AiDishFacts = {
+  ingredients: string;
+  allergens: string;
+  spiceLevel: "mild" | "medium" | "hot" | "";
+};
+
+const EMPTY_AI_DISH_FACTS: AiDishFacts = { ingredients: "", allergens: "", spiceLevel: "" };
+
+function sanitizeAiDishFacts(value: unknown): AiDishFacts {
+  const facts = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const spiceLevel = facts.spiceLevel === "mild" || facts.spiceLevel === "medium" || facts.spiceLevel === "hot"
+    ? facts.spiceLevel
+    : "";
+  return {
+    ingredients: typeof facts.ingredients === "string" ? facts.ingredients.trim().slice(0, 1000) : "",
+    allergens: typeof facts.allergens === "string" ? facts.allergens.trim().slice(0, 500) : "",
+    spiceLevel,
+  };
+}
+
+async function saveAiDishFacts(restaurantId: string, itemId: string, value: unknown) {
+  const admin = createAdminClient();
+  const { data: restaurant, error: readError } = await admin
+    .from("restaurants")
+    .select("gstin")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  if (readError) throw readError;
+
+  let meta: Record<string, unknown> = {};
+  const rawGstin = restaurant?.gstin || "";
+  if (rawGstin.startsWith("{") && rawGstin.endsWith("}")) {
+    try { meta = JSON.parse(rawGstin); } catch { meta = {}; }
+  } else if (rawGstin) {
+    meta.gstin_number = rawGstin;
+  }
+  const dishFacts = (meta.aiDishFacts as Record<string, AiDishFacts>) || {};
+  const facts = sanitizeAiDishFacts(value);
+  if (facts.ingredients || facts.allergens || facts.spiceLevel) dishFacts[itemId] = facts;
+  else delete dishFacts[itemId];
+  meta.aiDishFacts = dishFacts;
+
+  const { error: updateError } = await admin
+    .from("restaurants")
+    .update({ gstin: JSON.stringify(meta) })
+    .eq("id", restaurantId);
+  if (updateError) throw updateError;
+  return facts;
+}
+
 export async function GET() {
   const supabase = await createClient();
   const {
@@ -37,7 +87,7 @@ export async function GET() {
   const [restaurantResult, categoriesResult, itemsResult, tablesResult] = await Promise.all([
     admin
       .from("restaurants")
-      .select("id, name")
+      .select("id, name, gstin")
       .eq("id", staffContext.restaurantId)
       .maybeSingle(),
     admin
@@ -58,6 +108,14 @@ export async function GET() {
       .order("table_number", { ascending: true }),
   ]);
 
+  let savedAiFacts: Record<string, AiDishFacts> = {};
+  if (restaurantResult.data?.gstin?.startsWith("{")) {
+    try {
+      const meta = JSON.parse(restaurantResult.data.gstin);
+      if (meta.aiDishFacts && typeof meta.aiDishFacts === "object") savedAiFacts = meta.aiDishFacts;
+    } catch {}
+  }
+
   const itemsWithTags = (itemsResult.data ?? []).map((item) => {
     const halfPortionConfig = getDishHalfPortion(item.id);
     const halfPriceConfig = getDishHalfPrice(item.id);
@@ -74,6 +132,7 @@ export async function GET() {
           : Math.round(Number(item.price) * 0.6),
       channel_visibility: channelVis,
       images: allImages,
+      ai_facts: sanitizeAiDishFacts(savedAiFacts[item.id]),
     };
   });
 
@@ -105,7 +164,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
   const body = await request.json().catch(() => ({}));
-  const { categoryId, name, description, price, costPrice, isVeg, isBestseller, photoUrl, hasHalfPortion, halfPrice, channelVisibility, images } = body;
+  const { categoryId, name, description, price, costPrice, isVeg, isBestseller, photoUrl, hasHalfPortion, halfPrice, channelVisibility, images, aiFacts } = body;
 
   if (!name || price === undefined) {
     return NextResponse.json({ message: "Name and Price are required" }, { status: 400 });
@@ -155,6 +214,16 @@ export async function POST(request: Request) {
     setDishGalleryImages(newItem.id, images);
   }
 
+  let savedAiFacts = EMPTY_AI_DISH_FACTS;
+  if (aiFacts !== undefined) {
+    try {
+      savedAiFacts = await saveAiDishFacts(staffContext.restaurantId, newItem.id, aiFacts);
+    } catch (factsError) {
+      console.error("Save new dish AI facts error:", factsError);
+      return NextResponse.json({ message: "Dish was created, but its verified AI details could not be saved." }, { status: 500 });
+    }
+  }
+
   return NextResponse.json(
     {
       ok: true,
@@ -165,6 +234,7 @@ export async function POST(request: Request) {
         half_price: halfPrice !== undefined ? Number(halfPrice) : Math.round(Number(newItem.price) * 0.6),
         channel_visibility: (channelVisibility as DishChannelVisibility) || "all",
         images: Array.isArray(images) ? images : (newItem.photo_url ? [newItem.photo_url] : []),
+        ai_facts: savedAiFacts,
       },
     },
     { status: 201 }
@@ -182,13 +252,13 @@ export async function PATCH(request: Request) {
   }
 
   const staffContext = await resolveStaffContext(user);
-  if (!staffContext) {
-    return NextResponse.json({ message: "Staff record not found" }, { status: 403 });
+  if (!staffContext || (!staffContext.isSuperAdmin && !["admin", "owner", "manager"].includes(staffContext.role))) {
+    return NextResponse.json({ message: "Admin access required" }, { status: 403 });
   }
 
   const admin = createAdminClient();
   const body = await request.json().catch(() => ({}));
-  const { itemId, name, description, categoryId, price, costPrice, isVeg, isBestseller, isAvailable, photoUrl, specialTag, hasHalfPortion, halfPrice, channelVisibility, images } = body;
+  const { itemId, name, description, categoryId, price, costPrice, isVeg, isBestseller, isAvailable, photoUrl, specialTag, hasHalfPortion, halfPrice, channelVisibility, images, aiFacts } = body;
 
   if (!itemId) {
     return NextResponse.json({ message: "itemId is required" }, { status: 400 });
@@ -243,6 +313,16 @@ export async function PATCH(request: Request) {
     setDishGalleryImages(itemId, images);
   }
 
+  let savedAiFacts = EMPTY_AI_DISH_FACTS;
+  if (aiFacts !== undefined) {
+    try {
+      savedAiFacts = await saveAiDishFacts(staffContext.restaurantId, itemId, aiFacts);
+    } catch (factsError) {
+      console.error("Save dish AI facts error:", factsError);
+      return NextResponse.json({ message: "Dish was updated, but its verified AI details could not be saved." }, { status: 500 });
+    }
+  }
+
   const finalTag = specialTag !== undefined ? specialTag : (getDishSpecialTag(updated.id) || (updated.is_bestseller ? "Chef's Special" : null));
   const finalHalf = hasHalfPortion !== undefined ? Boolean(hasHalfPortion) : (getDishHalfPortion(itemId) ?? undefined);
   const finalHalfPrice = halfPrice !== undefined ? Number(halfPrice) : (getDishHalfPrice(itemId) ?? Math.round(Number(updated.price) * 0.6));
@@ -258,6 +338,7 @@ export async function PATCH(request: Request) {
       half_price: finalHalfPrice,
       channel_visibility: finalChannel,
       images: finalImages.length > 0 ? finalImages : (updated.photo_url ? [updated.photo_url] : []),
+      ai_facts: savedAiFacts,
     },
   });
 }

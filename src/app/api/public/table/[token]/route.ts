@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRestaurantTheme, getRestaurantFeatures, getOrderPrepTime, getRestaurantOfferConfig, getRestaurantBranding, getRestaurantUpsellConfig, isTableAwaitingApproval, getDishHalfPortion, getDishChannelVisibility, getDishGalleryImages, getDeliverySettings } from "@/lib/platform/state";
+import { getDishHalfPrice } from "@/lib/platform/state";
 
 
 export async function GET(
@@ -249,10 +250,14 @@ export async function GET(
 
     let offerConfig = getRestaurantOfferConfig(table.restaurant_id);
     let upsellConfig = getRestaurantUpsellConfig(table.restaurant_id);
+    let aiDishFacts: Record<string, Record<string, string>> = {};
 
     if (restaurant?.gstin?.startsWith("{")) {
       try {
         const meta = JSON.parse(restaurant.gstin);
+        if (meta.aiDishFacts && typeof meta.aiDishFacts === "object") {
+          aiDishFacts = meta.aiDishFacts;
+        }
         if (meta.theme) {
           theme = meta.theme;
         }
@@ -330,6 +335,8 @@ export async function GET(
           return {
             ...it,
             has_half_portion: getDishHalfPortion(it.id) ?? undefined,
+            half_price: getDishHalfPrice(it.id) ?? Math.round(Number(it.price) * 0.6),
+            ai_facts: aiDishFacts[it.id] || { ingredients: "", allergens: "", spiceLevel: "" },
             images: allImages,
           };
         }),

@@ -21,12 +21,12 @@ export default function AdminBottomNav({
   const navItems = [
     {
       id: "dashboard" as AdminViewType,
-      label: "Dashboard",
+      label: "Home",
       icon: "fa-chart-pie",
     },
     {
       id: "floor" as AdminViewType,
-      label: "Tables",
+      label: "Floor",
       icon: "fa-table-cells",
       badge: activeTablesCount > 0 ? activeTablesCount : undefined,
       badgeColor: "bg-emerald-500",
@@ -51,7 +51,7 @@ export default function AdminBottomNav({
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-1.5 py-1 flex items-center justify-around md:hidden shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-1.5 py-1 flex items-center justify-around lg:hidden shadow-[0_-4px_16px_rgba(0,0,0,0.06)] select-none pb-[env(safe-area-inset-bottom)]">
       {navItems.map((item) => {
         const isActive = currentView === item.id;
         return (

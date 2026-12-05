@@ -157,9 +157,9 @@ export default function AdminSidebar({
   // Track open accordion groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     operations_grp: true,
-    catalog_grp: true,
-    staff_grp: true,
-    finance_grp: true,
+    catalog_grp: false,
+    staff_grp: false,
+    finance_grp: false,
     config_grp: false,
   });
 
@@ -428,26 +428,6 @@ export default function AdminSidebar({
             {!isCollapsed && <span>Delivery Fleet App</span>}
           </Link>
 
-          <button
-            type="button"
-            onClick={() => {
-              onSelectView("floor");
-              onMobileClose();
-            }}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-              currentView === "floor"
-                ? "bg-purple-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-purple-700 hover:bg-purple-50"
-            } ${isCollapsed ? "justify-center px-0" : ""}`}
-            title="Live Floor & Tables"
-          >
-            <i
-              className={`fa-solid fa-table-cells text-sm ${
-                currentView === "floor" ? "text-white" : "text-purple-600"
-              }`}
-            />
-            {!isCollapsed && <span>Live Floor & Tables</span>}
-          </button>
         </div>
       </aside>
     </>

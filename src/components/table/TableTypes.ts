@@ -14,7 +14,13 @@ export type MenuItem = {
   is_veg: boolean;
   is_available: boolean;
   is_bestseller: boolean;
+  ai_facts?: {
+    ingredients: string;
+    allergens: string;
+    spiceLevel: "mild" | "medium" | "hot" | "";
+  };
   has_half_portion?: boolean;
+  half_price?: number;
   photo_url: string | null;
   images?: string[];
 };

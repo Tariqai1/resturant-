@@ -26,7 +26,6 @@ interface AdminHeaderProps {
   totalTablesCount?: number;
   onQuickAction?: () => void;
   onSelectView?: (view: any) => void;
-  onOpenBulkPrice?: () => void;
 }
 
 export default function AdminHeader({
@@ -41,7 +40,6 @@ export default function AdminHeader({
   totalTablesCount = 0,
   onQuickAction,
   onSelectView,
-  onOpenBulkPrice,
 }: AdminHeaderProps) {
   const router = useRouter();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -156,7 +154,7 @@ export default function AdminHeader({
                 {pageTitle}
               </h2>
               {/* Mobile restaurant badge */}
-              <span className="sm:hidden text-[10px] font-mono font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md truncate max-w-[100px] shrink-0">
+              <span className="hidden min-[380px]:inline-flex sm:hidden text-[10px] font-mono font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md truncate max-w-[100px] shrink-0">
                 {restaurantName}
               </span>
             </div>
@@ -173,29 +171,6 @@ export default function AdminHeader({
               {totalTablesCount} Tables
             </span>
           </div>
-
-          {/* Online Orders Quick Switch (Desktop/Tablet) */}
-          {onSelectView && (
-            <button
-              type="button"
-              onClick={() => onSelectView("online_orders")}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-900 transition-all shadow-2xs cursor-pointer active:scale-95 shrink-0"
-              title="Manage Online Orders & Storefront"
-            >
-              <i className="fa-solid fa-motorcycle text-xs text-amber-600" />
-              <span>Online Orders</span>
-            </button>
-          )}
-
-          {/* Dedicated Waiter Operations Terminal */}
-          <Link
-            href="/waiter"
-            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-900 transition-all shadow-2xs cursor-pointer active:scale-95 shrink-0"
-            title="Open Dedicated Waiter Operations Portal"
-          >
-            <i className="fa-solid fa-bell-concierge text-xs text-amber-600" />
-            <span>Waiter Portal</span>
-          </Link>
 
           {/* Quick Action Button */}
           {onQuickAction && (
@@ -348,7 +323,7 @@ export default function AdminHeader({
                 className="fixed inset-0 z-20"
                 onClick={() => setShowNotifications(false)}
               />
-              <div className="absolute right-0 top-11 z-30 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-4 text-xs animate-in fade-in zoom-in-95 duration-100">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <span className="font-bold text-slate-900">Notifications</span>
                   <span className="text-[10px] text-purple-600 font-semibold cursor-pointer">
@@ -459,71 +434,6 @@ export default function AdminHeader({
       </div>
     </div>
 
-      {/* Mobile Horizontal Quick Action Strip (only on mobile screens < 640px) */}
-      <div className="sm:hidden flex items-center gap-2 px-3 py-2 bg-slate-50/95 border-t border-slate-100 overflow-x-auto no-scrollbar scroll-smooth shrink-0 shadow-2xs">
-        {onSelectView && (
-          <button
-            type="button"
-            onClick={() => onSelectView("online_orders")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-[11px] font-bold text-amber-900 shrink-0 active:scale-95 shadow-2xs cursor-pointer"
-          >
-            <i className="fa-solid fa-motorcycle text-amber-600 text-[10px]" />
-            <span>Online Orders</span>
-          </button>
-        )}
-
-        <Link
-          href="/waiter"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-[11px] font-bold text-amber-900 shrink-0 active:scale-95 shadow-2xs cursor-pointer"
-        >
-          <i className="fa-solid fa-bell-concierge text-amber-600 text-[10px]" />
-          <span>Waiter Portal</span>
-        </Link>
-
-        {onQuickAction && (
-          <button
-            type="button"
-            onClick={onQuickAction}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-600 text-white text-[11px] font-bold shadow-xs shrink-0 active:scale-95 cursor-pointer"
-          >
-            <i className="fa-solid fa-plus text-[10px]" />
-            <span>New Dish</span>
-          </button>
-        )}
-
-        {onOpenBulkPrice && (
-          <button
-            type="button"
-            onClick={onOpenBulkPrice}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-purple-200 bg-purple-50 text-[11px] font-bold text-purple-900 shrink-0 active:scale-95 shadow-2xs cursor-pointer"
-          >
-            <i className="fa-solid fa-bolt text-purple-600 text-[10px]" />
-            <span>Bulk Price</span>
-          </button>
-        )}
-
-        {onSelectView && (
-          <button
-            type="button"
-            onClick={() => onSelectView("offers")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-[11px] font-bold text-amber-900 shrink-0 active:scale-95 shadow-2xs cursor-pointer"
-          >
-            <i className="fa-solid fa-gift text-amber-600 text-[10px]" />
-            <span>Offers</span>
-          </button>
-        )}
-
-        {onSelectView && (
-          <button
-            type="button"
-            onClick={() => onSelectView("floor")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-700 shrink-0 active:scale-95 shadow-2xs cursor-pointer"
-          >
-            <i className="fa-solid fa-table-cells text-slate-600 text-[10px]" />
-            <span>Floor ({activeTablesCount}/{totalTablesCount})</span>
-          </button>
-        )}
-      </div>
     </header>
   );
 }

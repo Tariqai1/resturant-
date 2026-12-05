@@ -561,7 +561,30 @@
       "assignedPin": "9999"
     }
   },
-  "waiterCalls": [],
+  "waiterCalls": [
+    {
+      "id": "call-mx9bft2v31h",
+      "tableId": "26bdabc8-7b3b-4b89-86c3-9dd82fc283c6",
+      "tableNumber": "T06",
+      "restaurantId": "ee572972-7247-44c6-91c1-678aa72a45f3",
+      "type": "custom",
+      "customNote": "hii",
+      "status": "resolved",
+      "createdAt": "2026-12-04T18:27:16.087Z",
+      "acknowledgedAt": "2026-12-04T19:22:35.635Z"
+    },
+    {
+      "id": "call-mwtbd10vx2p",
+      "tableId": "bcd3c774-4aff-42ec-9c68-93fcd76d5b92",
+      "tableNumber": "T01",
+      "restaurantId": "c3dbf867-b498-4e00-9d2d-378ba2959d8c",
+      "type": "custom",
+      "customNote": "need some thing",
+      "status": "resolved",
+      "createdAt": "2026-11-23T13:40:47.599Z",
+      "acknowledgedAt": "2026-11-23T15:41:05.921Z"
+    }
+  ],
   "restaurantThemes": {
     "ebde73c4-c316-4101-9469-062c83319d7b": "emerald"
   },
@@ -688,6 +711,42 @@
       "status": "approved",
       "createdAt": "2026-09-29T21:29:53.725Z",
       "approvedAt": "2026-10-01T17:40:46.896Z",
+      "approvedBy": "owner"
+    },
+    "batch-1795441495169-bigxz": {
+      "orderId": "3c9264b8-59da-45e2-b8b8-9de52712c447",
+      "restaurantId": "c3dbf867-b498-4e00-9d2d-378ba2959d8c",
+      "tableId": "bcd3c774-4aff-42ec-9c68-93fcd76d5b92",
+      "tableNumber": "T01",
+      "customerName": "Dine-in Guest",
+      "itemIds": [
+        "aed1981a-eff4-4eff-9ea6-f0b96d22cdc2",
+        "798a8849-94f1-49ee-bedb-05ee0a96aecf"
+      ],
+      "totalAmount": 220,
+      "totalItems": 3,
+      "id": "batch-1795441495169-bigxz",
+      "status": "awaiting_approval",
+      "createdAt": "2026-11-23T13:44:55.169Z"
+    },
+    "batch-1796404005852-a1g19": {
+      "orderId": "83c8962f-55cb-4027-a43f-0b566dd2cbb8",
+      "restaurantId": "ee572972-7247-44c6-91c1-678aa72a45f3",
+      "tableId": "26bdabc8-7b3b-4b89-86c3-9dd82fc283c6",
+      "tableNumber": "T06",
+      "customerName": "Dine-in Guest",
+      "itemIds": [
+        "87cf4f8f-c098-4077-9d9f-2df59fd3e18a",
+        "fe4d5d05-5538-4db0-ad16-5181699c77eb",
+        "e6a59c59-4e7f-4326-859c-a9b5018b3c31",
+        "2dd56ff7-76b1-4c45-947c-249ab38a5553"
+      ],
+      "totalAmount": 1570,
+      "totalItems": 7,
+      "id": "batch-1796404005852-a1g19",
+      "status": "approved",
+      "createdAt": "2026-12-04T17:06:45.852Z",
+      "approvedAt": "2026-12-04T17:07:16.415Z",
       "approvedBy": "owner"
     }
   },
