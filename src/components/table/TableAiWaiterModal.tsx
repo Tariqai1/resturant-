@@ -390,15 +390,36 @@ export default function TableAiWaiterModal({
       let streamedBill: BillSummaryData | null = null;
       let handoffRequested = false;
 
-      setMessages((prev) => [...prev, {
-        id: aiMessageId,
-        sender: "ai",
-        text: "",
-        time: formatCurrentTime(),
-      }]);
+      const upsertAiMessage = (
+        text: string,
+        extra?: Partial<Pick<ChatMessage, "dishes" | "pairingTip" | "billSummary" | "quickSuggestions" | "handoffRequested" | "actionLink" | "actionLabel">>
+      ) => {
+        setMessages((prev) => {
+          const aiMessage: ChatMessage = {
+            id: aiMessageId,
+            sender: "ai",
+            text,
+            time: formatCurrentTime(),
+            ...extra,
+          };
+          return prev.some((message) => message.id === aiMessageId)
+            ? prev.map((message) => message.id === aiMessageId ? aiMessage : message)
+            : [...prev, aiMessage];
+        });
+      };
+
+      const fetchWithTimeout = async (input: RequestInfo | URL, init: RequestInit, timeoutMs = 12000) => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(input, { ...init, signal: controller.signal });
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      };
 
       const legacyFallback = async () => {
-        const fallbackResponse = await fetch("/api/ai/recommend", {
+        const fallbackResponse = await fetchWithTimeout("/api/ai/recommend", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
           body: JSON.stringify({
@@ -438,10 +459,10 @@ export default function TableAiWaiterModal({
         ));
       };
 
-      const sessionBootstrap = await fetch(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
+      const sessionBootstrap = await fetchWithTimeout(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
         method: "POST",
         headers: { "Cache-Control": "no-store" },
-      });
+      }, 8000);
 
       if (!sessionBootstrap.ok) {
         await legacyFallback();
@@ -453,7 +474,7 @@ export default function TableAiWaiterModal({
         ? crypto.randomUUID()
         : `wa_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
 
-      const res = await fetch("/api/chat", {
+      const res = await fetchWithTimeout("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
         body: JSON.stringify({
@@ -466,7 +487,7 @@ export default function TableAiWaiterModal({
           })),
           preferences: preferenceUpdate,
         }),
-      });
+      }, 15000);
 
       if (!res.ok) {
         await legacyFallback();
@@ -532,13 +553,12 @@ export default function TableAiWaiterModal({
 
           if (eventName === "text" && typeof payload.text === "string") {
             streamedTextRef.current += payload.text;
-            setMessages((prev) => prev.map((message) =>
-              message.id === aiMessageId ? { ...message, text: streamedTextRef.current } : message
-            ));
+            upsertAiMessage(streamedTextRef.current);
           } else if (eventName === "ui") {
             applyUiEvent(payload);
           } else if (eventName === "error") {
             streamedTextRef.current = payload.message || "The AI waiter is temporarily unavailable.";
+            upsertAiMessage(streamedTextRef.current);
           }
 
           boundary = buffer.indexOf("\n\n");
@@ -546,17 +566,14 @@ export default function TableAiWaiterModal({
       }
 
       if (streamedBill) {
-        setMessages((prev) => prev.map((message) =>
-          message.id === aiMessageId
-            ? { ...message, text: streamedTextRef.current || "Aapka live bill yahan hai:", billSummary: streamedBill, handoffRequested }
-            : message
-        ));
+        upsertAiMessage(streamedTextRef.current || "Aapka live bill yahan hai:", {
+          billSummary: streamedBill,
+          handoffRequested,
+        });
       } else {
-        setMessages((prev) => prev.map((message) =>
-          message.id === aiMessageId
-            ? { ...message, text: streamedTextRef.current || "Aapke liye menu options taiyar hain.", handoffRequested }
-            : message
-        ));
+        upsertAiMessage(streamedTextRef.current || "Aapke liye menu options taiyar hain.", {
+          handoffRequested,
+        });
       }
     } catch (error) {
       const errorMsg: ChatMessage = {
@@ -972,7 +989,7 @@ export default function TableAiWaiterModal({
             <div className="flex flex-col items-start space-y-1.5 animate-in fade-in duration-200">
               <div className="flex items-center gap-1.5 px-1 text-[10px] text-emerald-800 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                <span>Thinking</span>
+                <span>Dining assistant is checking</span>
               </div>
               <div className="rounded-2xl rounded-tl-sm px-4 py-3 bg-white border border-stone-200 flex items-center gap-3">
                 <div className="flex items-center gap-1">
