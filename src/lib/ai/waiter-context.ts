@@ -55,14 +55,21 @@ export async function loadVerifiedWaiterContext(request: Request): Promise<Verif
   const admin = createAdminClient();
   const { data: session, error: sessionError } = await admin
     .from("table_sessions")
-    .select("id, table_id, order_id, expires_at, ended_at")
+    .select("id, table_id, order_id, ended_at")
     .eq("session_token", cookieValue)
     .maybeSingle();
 
-  if (
-    sessionError || !session || session.ended_at ||
-    !session.expires_at || new Date(session.expires_at).getTime() <= Date.now()
-  ) return null;
+  if (sessionError || !session || session.ended_at) return null;
+
+  const { data: expirySession, error: expiryError } = await admin
+    .from("table_sessions")
+    .select("expires_at")
+    .eq("id", session.id)
+    .maybeSingle();
+
+  if (!expiryError && expirySession?.expires_at) {
+    if (new Date(expirySession.expires_at).getTime() <= Date.now()) return null;
+  }
 
   const { data: table, error: tableError } = await admin
     .from("restaurant_tables")

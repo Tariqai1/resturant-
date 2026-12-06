@@ -443,20 +443,17 @@ export default function TableAiWaiterModal({
         const fallbackDishes = Array.isArray(fallbackData.recommendedDishIds)
           ? menuItems.filter((dish) => fallbackData.recommendedDishIds.includes(dish.id))
           : [];
-        setMessages((prev) => prev.map((message) =>
-          message.id === aiMessageId
-            ? {
-                ...message,
-                text: fallbackData.message || "Aapke liye menu options taiyar hain.",
-                dishes: fallbackDishes.length ? fallbackDishes : undefined,
-                pairingTip: fallbackData.pairingTip || null,
-                quickSuggestions: Array.isArray(fallbackData.followUpSuggestions) && fallbackData.followUpSuggestions.length
-                  ? fallbackData.followUpSuggestions
-                  : ["Kuch meetha bhi dikhao", "Popular beverages", "Thode aur options dikhaiye"],
-                handoffRequested: Boolean(fallbackData.handoffRequested),
-              }
-            : message
-        ));
+        upsertAiMessage(
+          fallbackData.message || "Aapke liye menu options taiyar hain.",
+          {
+            dishes: fallbackDishes.length ? fallbackDishes : undefined,
+            pairingTip: fallbackData.pairingTip || null,
+            quickSuggestions: Array.isArray(fallbackData.followUpSuggestions) && fallbackData.followUpSuggestions.length
+              ? fallbackData.followUpSuggestions
+              : ["Kuch meetha bhi dikhao", "Popular beverages", "Thode aur options dikhaiye"],
+            handoffRequested: Boolean(fallbackData.handoffRequested),
+          }
+        );
       };
 
       const sessionBootstrap = await fetchWithTimeout(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
