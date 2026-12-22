@@ -1,4 +1,5 @@
 "use client";
+import ModalLayer from "../ui/ModalLayer";
 
 import React, { useState } from "react";
 
@@ -6,6 +7,7 @@ export interface TableItem {
   id: string;
   table_number: string;
   status: string;
+  cleaning_order_id?: string|null;
 }
 
 interface TableTransferModalProps {
@@ -29,17 +31,19 @@ export default function TableTransferModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  React.useEffect(()=>{setSelectedTargetTable("");setErrorMsg("")},[isOpen,sourceTable?.id,mode]);
   if (!isOpen || !sourceTable) return null;
 
   // For shift, we prefer empty tables; for join, any other table is selectable
   const candidateTables = allTables.filter(
-    (t) => t.table_number !== sourceTable.table_number
+    (t) => t.table_number !== sourceTable.table_number && !t.cleaning_order_id && t.status !== "cleaning"
   );
 
   const isShift = mode === "shift";
 
   const handleExecute = async () => {
-    if (!selectedTargetTable) {
+    if (isSubmitting) return;
+    if (!candidateTables.some(t=>t.table_number===selectedTargetTable)) {
       setErrorMsg(`Please select a table to ${isShift ? "shift to" : "join with"}.`);
       return;
     }
@@ -55,7 +59,7 @@ export default function TableTransferModal({
             newTableNumber: selectedTargetTable,
           }
         : {
-            action: "join_tables",
+            action: "merge_tables",
             sourceTableNumber: selectedTargetTable,
             targetTableNumber: sourceTable.table_number,
           };
@@ -81,8 +85,9 @@ export default function TableTransferModal({
   };
 
   return (
+    <ModalLayer label={isShift?"Shift table":"Join tables"} busy={isSubmitting} onClose={onClose}>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-750 rounded-3xl p-5 shadow-2xl space-y-4 text-slate-200">
+      <div className="max-h-[88dvh] overflow-y-auto w-full max-w-md bg-slate-900 border border-slate-750 rounded-3xl p-5 shadow-2xl space-y-4 text-slate-200">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -110,7 +115,7 @@ export default function TableTransferModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose} disabled={isSubmitting} aria-label="Close dialog"
             className="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer"
           >
             ✕
@@ -124,8 +129,8 @@ export default function TableTransferModal({
           </span>
           <p className="text-slate-400 text-[11px] leading-relaxed">
             {isShift
-              ? `All running dishes and bill amount will be moved from Table ${sourceTable.table_number} to your selected table. Table ${sourceTable.table_number} will become Free immediately.`
-              : `Selected table will be linked with Table ${sourceTable.table_number}. Both tables will share one consolidated bill and will be freed together upon settlement.`}
+              ? `All running dishes and bill amount will be moved from Table ${sourceTable.table_number} to your selected table. Table ${sourceTable.table_number} will need cleaning before reuse.`
+              : `Move the selected table’s dishes onto Table ${sourceTable.table_number} for one bill. Clean the selected table before seating new guests.`}
           </p>
         </div>
 
@@ -138,7 +143,7 @@ export default function TableTransferModal({
         {/* Target Table Selector Grid */}
         <div className="space-y-2">
           <label className="block text-xs font-bold text-slate-300">
-            Select Destination Table:
+            {isShift ? "Select destination table" : "Select table to merge into this bill"}
           </label>
           <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
             {candidateTables.map((t) => {
@@ -149,7 +154,7 @@ export default function TableTransferModal({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setSelectedTargetTable(t.table_number)}
+                  disabled={isSubmitting} aria-pressed={isSelected} onClick={() => setSelectedTargetTable(t.table_number)}
                   className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                     isSelected
                       ? "bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow-md scale-[1.02]"
@@ -178,14 +183,14 @@ export default function TableTransferModal({
         <div className="pt-2 border-t border-slate-800 flex gap-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose} disabled={isSubmitting}
             className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-300 font-bold text-xs cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
-            disabled={!selectedTargetTable || isSubmitting}
+            disabled={!candidateTables.some(t=>t.table_number===selectedTargetTable) || isSubmitting}
             onClick={handleExecute}
             className={`flex-1 py-2.5 rounded-xl text-slate-950 font-black text-xs shadow-md transition-all cursor-pointer disabled:opacity-50 ${
               isShift ? "bg-amber-500 hover:bg-amber-400" : "bg-purple-400 hover:bg-purple-300"
@@ -200,5 +205,6 @@ export default function TableTransferModal({
         </div>
       </div>
     </div>
+    </ModalLayer>
   );
 }

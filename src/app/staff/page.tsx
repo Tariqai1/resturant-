@@ -308,10 +308,10 @@ export default function StaffPage() {
               <span>ROLE-BASED PERMISSIONS</span>
             </div>
             <h2 className="text-2xl font-bold text-white tracking-tight mt-1">
-              Staff &amp; Permissions Deck
+              Staff &amp; permissions
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Assign roles, configure granular order edit/void rights, and issue 4-digit POS PINs for shared terminals.
+              Manage roles, order permissions and four-digit staff PINs.
             </p>
           </div>
 

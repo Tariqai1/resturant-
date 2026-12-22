@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import { hash } from "fast-sha256";
 
 /**
  * Computes a deterministic, human-friendly 4-digit code (1000 - 9999)
@@ -7,7 +7,8 @@ import crypto from "crypto";
  */
 export function getTableAccessCode(qrToken: string): string {
   if (!qrToken) return "0000";
-  const hash = crypto.createHash("sha256").update(qrToken).digest("hex");
-  const num = (parseInt(hash.substring(0, 6), 16) % 9000) + 1000;
+  const bytes = hash(new TextEncoder().encode(qrToken));
+  const prefix = (bytes[0] << 16) | (bytes[1] << 8) | bytes[2];
+  const num = (prefix % 9000) + 1000;
   return num.toString();
 }

@@ -185,7 +185,7 @@ export default function TableLiveJourney({
                   <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-full border border-emerald-300 flex items-center gap-1 shrink-0">
                     <span>✓</span> Ready
                   </span>
-                ) : it.item_status === "preparing" ? (
+                ) : it.item_status === "ready" ? (<span className="text-emerald-700 font-bold">Ready for pickup</span>) : it.item_status === "preparing" ? (
                   <span className="text-[10px] font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-full border border-blue-300 animate-pulse flex items-center gap-1 shrink-0">
                     <span>🔥</span> Cooking
                   </span>

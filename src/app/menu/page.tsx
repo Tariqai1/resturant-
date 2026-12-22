@@ -304,7 +304,7 @@ export default function MenuManagementPage() {
         body: JSON.stringify({ itemId: item.id, isAvailable: nextState }),
       });
       if (!res.ok) throw new Error("Failed to update status");
-      showToast(`${item.name} is now ${nextState ? "In Stock" : "Sold Out (86)"}`);
+      showToast(`${item.name} is now ${nextState ? "In Stock" : "Sold out"}`);
     } catch {
       setItems((prev) =>
         prev.map((i) => (i.id === item.id ? { ...i, is_available: item.is_available } : i))
@@ -588,14 +588,14 @@ export default function MenuManagementPage() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-2xl font-black text-white tracking-tight">
-                Menu &amp; Stock Master
+                Menu &amp; stock
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-mono">
                 {items.length} dishes • {categories.length} categories
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Real-time catalog, custom restaurant specials, instant pricing updates &amp; 1-tap 86 availability.
+              Update prices, manage specials and mark dishes sold out.
             </p>
           </div>
 

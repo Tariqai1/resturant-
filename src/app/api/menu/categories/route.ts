@@ -1,3 +1,4 @@
+import { invalidateCatalog } from "@/lib/catalog";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       if (unarchiveErr) {
         return NextResponse.json({ message: unarchiveErr.message }, { status: 500 });
       }
+      invalidateCatalog(staffContext.restaurantId);
       return NextResponse.json({ ok: true, category: unarchived }, { status: 200 });
     }
 
@@ -70,6 +72,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 
+  invalidateCatalog(staffContext.restaurantId);
   return NextResponse.json({ ok: true, category: newCategory }, { status: 201 });
 }
 
@@ -112,6 +115,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 
+  invalidateCatalog(staffContext.restaurantId);
   return NextResponse.json({ ok: true, category: updated });
 }
 
@@ -156,5 +160,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 
+  invalidateCatalog(staffContext.restaurantId);
   return NextResponse.json({ ok: true });
 }

@@ -37,7 +37,7 @@ export type ActiveOrderItem = {
   qty: number;
   unit_price: number;
   notes: string | null;
-  item_status: "pending" | "preparing" | "served";
+  item_status: "pending" | "preparing" | "ready" | "served";
   customer_name?: string | null;
   menu_items?: {
     name: string;

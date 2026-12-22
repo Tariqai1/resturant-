@@ -1,4 +1,5 @@
 "use client";
+import {DinerDock} from "@/components/ServiceStations";
 
 import { useEffect, useState, useCallback, useMemo, use } from "react";
 import dynamic from "next/dynamic";
@@ -180,6 +181,7 @@ export default function CustomerTableOrderingPage({
   // Call Waiter / Buzzer state
   const [isCallingWaiter, setIsCallingWaiter] = useState(false);
   const [waiterCallSuccess, setWaiterCallSuccess] = useState("");
+  const [billOpen,setBillOpen]=useState(false);
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
   const [customCallNote, setCustomCallNote] = useState("");
   const [billPaymentMode, setBillPaymentMode] = useState<
@@ -435,6 +437,7 @@ export default function CustomerTableOrderingPage({
     const startPolling = () => {
       if (pollInterval) clearInterval(pollInterval);
       pollInterval = setInterval(() => {
+        if (!navigator.onLine) return;
         if (
           typeof document !== "undefined" &&
           document.visibilityState === "hidden"
@@ -943,7 +946,20 @@ export default function CustomerTableOrderingPage({
     subtotalCart,
   ]);
 
+  const [offline,setOffline] = useState(false);
+  useEffect(()=>{
+    const sync = () => {
+      setOffline(!navigator.onLine);
+      if (navigator.onLine) void loadTableData(true);
+    };
+    setOffline(!navigator.onLine);
+    window.addEventListener("online",sync);
+    window.addEventListener("offline",sync);
+    return ()=>{window.removeEventListener("online",sync);window.removeEventListener("offline",sync)};
+  },[loadTableData]);
   async function handlePlaceOrder() {
+    if (isSubmitting) return;
+    if (!navigator.onLine) return window.alert("Offline. Your cart is still here. Reconnect and review it before sending.");
     if (cartEntries.length === 0) return;
     triggerHaptic(25);
     setIsSubmitting(true);
@@ -998,7 +1014,7 @@ export default function CustomerTableOrderingPage({
     paymentMode?: "upi" | "cash" | "card"
   ) {
     if (waiterCooldown > 0) return;
-    const requestNote = customNote || customCallNote.trim() || undefined;
+    const requestNote = customNote || (type==="bill"?undefined:customCallNote.trim()) || undefined;
     triggerHaptic(20);
     setIsCallingWaiter(true);
     setWaiterCallSuccess("");
@@ -1039,6 +1055,7 @@ export default function CustomerTableOrderingPage({
         setWaiterWhatsappUrl("");
       }
       setIsCallModalOpen(false);
+      setBillOpen(false);
       setCustomCallNote("");
       setWaiterCooldown(45);
 
@@ -1078,7 +1095,7 @@ export default function CustomerTableOrderingPage({
     if (activeOrder.order_items.every((it) => it.item_status === "served")) {
       activeStage = "served";
     } else if (
-      activeOrder.order_items.some((it) => it.item_status === "preparing")
+      activeOrder.order_items.some((it) => ["preparing","ready"].includes(it.item_status))
     ) {
       activeStage = "preparing";
     }
@@ -1185,7 +1202,7 @@ export default function CustomerTableOrderingPage({
   return (
     <div
       data-theme={theme}
-      className="min-h-screen max-w-md mx-auto flex flex-col pb-32 overflow-x-hidden touch-pan-y"
+      className="diner-menu min-h-screen max-w-md mx-auto flex flex-col touch-pan-y"
       style={{
         backgroundColor: "var(--paper)",
         color: "var(--ink)",
@@ -1315,14 +1332,15 @@ export default function CustomerTableOrderingPage({
         </div>
       )}
 
-      {/* Compact Order Status */}
+      {offline && <div role="status" className="sticky top-0 z-50 bg-amber-100 p-3 text-center text-amber-950">Offline · Live updates paused. Keep this tab open to retain your cart.</div>}
+      {activeOrder?.order_items.some(it=>it.item_status==="ready") && <div role="status" className="bg-emerald-50 p-3 text-center text-emerald-900">Your food is ready for waiter pickup.</div>}
       {activeOrder && activeOrder.order_items.length > 0 && (
-        <TableCompactStatus
+        <div id="dining-progress" style={{scrollMarginTop:90}}><TableCompactStatus
           activeOrder={activeOrder}
           activeStage={activeStage}
           isApprovalPending={isApprovalPending}
           remainingMinutesText={remainingMinutesText}
-        />
+        /></div>
       )}
 
       {/* Post-Meal Dining Feedback */}
@@ -1431,7 +1449,7 @@ export default function CustomerTableOrderingPage({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes..."
+              aria-label="Search dishes" placeholder="Search dishes or ingredients"
               className="w-full pl-9 pr-8 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all"
               style={{
                 backgroundColor: "var(--paper-dim)",
@@ -1469,46 +1487,16 @@ export default function CustomerTableOrderingPage({
           )}
         </div>
 
-        {/* Category Chips */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-          <button
-            type="button"
-            onClick={() => { setSelectedCat("all"); setDietFilter("all"); }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer transition-all border ${
-              selectedCat === "all" && dietFilter === "all"
-                ? "bg-linear-to-r from-amber-500 to-orange-500 text-white border-transparent shadow-xs"
-                : "bg-white border-stone-200 text-stone-700 hover:border-amber-400 hover:text-amber-800"
-            }`}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            onClick={() => { setDietFilter(dietFilter === "veg" ? "all" : "veg"); setSelectedCat("all"); }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer transition-all border flex items-center gap-1.5 ${
-              dietFilter === "veg"
-                ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                : "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
-            }`}
-          >
-            <span className={`w-2 h-2 rounded-full ${dietFilter === "veg" ? "bg-white" : "bg-emerald-600"}`} />
-            Veg Only
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => { setSelectedCat(cat.id); setDietFilter("all"); }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer transition-all border ${
-                selectedCat === cat.id
-                  ? "bg-linear-to-r from-amber-500 to-orange-500 text-white border-transparent shadow-xs"
-                  : "bg-white border-stone-200 text-stone-700 hover:border-amber-400 hover:text-amber-800"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+        <div className="diner-filters" role="group" aria-label="Menu filters">
+          <button aria-pressed={selectedCat==="all"&&dietFilter==="all"} onClick={()=>{setSelectedCat("all");setDietFilter("all")}}>All</button>
+          {([["veg","Veg"],["nonveg","Non-veg"],["bestseller","Popular"],["under_199","Up to ₹199"]] as const).map(([key,label])=>
+          <button key={key} aria-pressed={dietFilter===key} onClick={()=>setDietFilter(dietFilter===key?"all":key)}>{label}</button>)}
         </div>
+        {categories.length>0&&<div className="diner-filters" role="group" aria-label="Menu categories">
+          <button aria-pressed={selectedCat==="all"} onClick={()=>setSelectedCat("all")}>All categories</button>
+          {categories.map(cat=><button key={cat.id} aria-pressed={selectedCat===cat.id} onClick={()=>setSelectedCat(cat.id)}>{cat.name}</button>)}
+        </div>}
+        <p className="text-xs font-semibold" aria-live="polite">{filteredItems.length} {filteredItems.length===1?"dish":"dishes"}</p>
       </div>
 
       {/* Menu Dish List */}
@@ -1529,7 +1517,7 @@ export default function CustomerTableOrderingPage({
               No dishes match your filter
             </div>
             <p className="text-xs mt-1" style={{ color: "var(--ink-soft)" }}>
-              Try clearing filters or search by another keyword.
+              <button type="button" className="min-h-11 underline" onClick={()=>{setSelectedCat("all");setDietFilter("all");setSearchQuery("")}}>Clear search and filters</button>
             </p>
           </div>
         ) : (
@@ -1579,36 +1567,23 @@ export default function CustomerTableOrderingPage({
         </footer>
       )}
 
-      {/* STICKY BOTTOM FIXED CART BAR */}
-      {totalCartCount > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur-md border-t shadow-lg" style={{ borderColor: "var(--hairline)" }}>
-          <div className="max-w-md mx-auto flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-sm font-bold block" style={{ color: "var(--ink)" }}>
-                {totalCartCount} {totalCartCount === 1 ? "item" : "items"} · ₹{grandTotal}
-              </span>
-              <span className="text-[11px] text-stone-500 block">
-                Taxes included
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(14);
-                setIsReviewOpen(true);
-              }}
-              className="px-6 py-3 rounded-xl font-bold text-sm shadow-md active:scale-95 transition-all cursor-pointer flex items-center gap-2"
-              style={{
-                backgroundColor: "var(--rust)",
-                color: "var(--rust-text)",
-              }}
-            >
-              <span>Review Order</span>
-              <span>→</span>
-            </button>
-          </div>
-        </div>
-      )}
+      <DinerDock count={totalCartCount} total={grandTotal} history={Boolean(activeOrder?.order_items.length)}
+        service={features.callWaiter!==false&&!/(DEL-|PU-|^DEL|^PU)/i.test(tableNumber||"")}
+        menu={()=>document.getElementById("menu-catalog-start")?.scrollIntoView()}
+        order={()=>document.getElementById("dining-progress")?.scrollIntoView()}
+        help={()=>setIsCallModalOpen(true)} bill={()=>{if(!features.tablePayUpi&&billPaymentMode==="upi")setBillPaymentMode("cash");setBillOpen(true)}}
+        cart={()=>{triggerHaptic(14);setIsReviewOpen(true)}}/>
+
+      {billOpen&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={()=>setBillOpen(false)}>
+        <section role="dialog" aria-label="Request bill" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white text-slate-900 p-5 space-y-4" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape")setBillOpen(false)}}>
+          <div className="flex justify-between items-center"><h2 className="text-xl font-bold">Table {tableNumber} · Bill</h2>
+          <button autoFocus className="min-h-11 px-2" onClick={()=>setBillOpen(false)}>Close ×</button></div>
+          <div className="flex justify-between text-lg"><span>Item subtotal</span><strong>₹{activeOrderSubtotal.toLocaleString("en-IN")}</strong></div>
+          <p className="text-sm text-slate-600">Staff will confirm taxes, discounts and any payments already received.</p>
+          <div className="flex gap-2">{(["cash","card","upi"] as const).filter(mode=>mode!=="upi"||features.tablePayUpi).map(mode=>
+            <button key={mode} aria-pressed={mode===billPaymentMode} onClick={()=>setBillPaymentMode(mode)} className="flex-1 min-h-12 rounded-xl border aria-pressed:bg-slate-900 aria-pressed:text-white uppercase">{mode}</button>)}</div>
+          <button className="w-full rounded-xl bg-emerald-700 text-white min-h-12 font-bold disabled:opacity-60" disabled={isCallingWaiter||waiterCooldown>0||!activeOrder} onClick={()=>handleCallWaiter("bill",undefined,billPaymentMode)}>{waiterCooldown>0?"Please wait "+waiterCooldown+"s":isCallingWaiter?"Sending…":"Request bill"}</button>
+        </section></div>}
 
       {/* Flying Particle Micro-Interaction Overlay */}
       {flyingParticles.map((p) => (
@@ -1728,14 +1703,7 @@ export default function CustomerTableOrderingPage({
         onClose={() => setShowDispatchModal(false)}
         onTrackJourney={() => {
           setShowDispatchModal(false);
-          if (currentJourneyLayout === "floating_capsule") {
-            setIsJourneySheetOpen(true);
-          } else {
-            const el = document.getElementById("live-order-journey-map");
-            if (el) {
-              el.scrollIntoView({ behavior: "smooth", block: "start" });
-            }
-          }
+          document.getElementById("dining-progress")?.scrollIntoView();
         }}
       />
 
@@ -1779,7 +1747,7 @@ export default function CustomerTableOrderingPage({
       />
 
       {/* 11. Welcome Table Scan Offer Popup Modal */}
-      <TableOfferPopupModal
+      <TableOfferPopupModal ordering={cartEntries.length > 0 || isReviewOpen || isSubmitting || showDispatchModal || !!activeOrder}
         offerConfig={offerConfig}
         restaurantName={restaurantName}
         tableNumber={tableNumber}

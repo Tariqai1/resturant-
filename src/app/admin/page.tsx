@@ -1,4 +1,8 @@
 "use client";
+import { useRestaurantLive } from "@/lib/useRestaurantLive";
+import BillingDesk from "@/components/BillingDesk";
+import ServiceWorkspace from "@/components/admin/views/ServiceWorkspace";
+import {Refunds,CleaningQueue} from "@/components/ServiceCheckout";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -128,6 +132,7 @@ interface CategoryRecord {
 }
 
 interface TableRecord {
+  cleaning_order_id?:string|null;
   id: string;
   table_number: string;
   status: "available" | "occupied" | "billed";
@@ -198,7 +203,9 @@ export default function AdminPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [staffList, setStaffList] = useState<StaffRecord[]>([]);
+  const [billFeed,setBillFeed]=useState<"loading"|"ok"|"error">("loading");
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [dashboardError,setDashboardError]=useState(false);
   const [dashboardMetrics, setDashboardMetrics] = useState({
     todayRevenue: 0,
     needsAttentionCount: 0,
@@ -331,7 +338,6 @@ export default function AdminPage() {
   const knownCallIdsRef = React.useRef<Set<string>>(new Set());
   const lastEscalationSoundRef = React.useRef<number>(0);
   const fetchInFlightRef = React.useRef<boolean>(false);
-  const kdsCompletedOrderIdsRef = React.useRef<Set<string>>(new Set());
 
   // Role-Based Access Control State
   const [rolePermissions, setRolePermissions] = useState<RolePermissionsConfig>(DEFAULT_ROLE_PERMISSIONS);
@@ -349,6 +355,7 @@ export default function AdminPage() {
     }
     try {
       const res = await fetch("/api/dashboard");
+      setDashboardError(!res.ok);
       if (res.ok) {
         const data = await res.json();
         setDashboardMetrics({
@@ -392,7 +399,8 @@ export default function AdminPage() {
               .map((t: any) => ({
                 id: t.id,
                 table_number: t.table_number || t.name || "T01",
-                status: t.is_occupied || t.occupied ? "occupied" : "available",
+                cleaning_order_id:t.cleaning_order_id,
+                status: t.is_occupied || t.occupied || t.status==="occupied" ? "occupied" : "available",
                 qr_token: t.qr_token || "",
                 active_bill_amount: t.active_bill_amount || 0,
               }))
@@ -453,7 +461,7 @@ export default function AdminPage() {
               let calculatedStatus: "placed" | "preparing" | "served" | "completed" | "cancelled" = "placed";
               if (o.status === "cancelled") {
                 calculatedStatus = "cancelled";
-              } else if (kdsCompletedOrderIdsRef.current.has(o.id)) {
+              } else if (rawItems.length > 0 && rawItems.every((it: {item_status:string}) => ["ready","served"].includes(it.item_status)) && !allServed) {
                 calculatedStatus = "completed";
               } else if (allServed) {
                 calculatedStatus = "served";
@@ -497,8 +505,11 @@ export default function AdminPage() {
       // Heavy catalogs only fetch on INITIAL load or explicit refresh (not on background polling)
       if (isInitial) {
         // Fetch Menu
-        const menuRes = await fetch("/api/menu");
-        if (menuRes.ok) {
+        const [menuRes, staffRes, rolesRes, billsRes] = await Promise.all([
+          "/api/menu", "/api/staff", "/api/restaurant/roles", "/api/bills",
+        ].map(path => fetch(path).catch(() => null)));
+        if (!menuRes || !staffRes) setDashboardError(true);
+        if (menuRes?.ok) {
           const menuData = await menuRes.json();
           const catsList: CategoryRecord[] = Array.isArray(menuData.categories)
             ? menuData.categories.map((c: any) => ({
@@ -539,8 +550,7 @@ export default function AdminPage() {
         }
 
         // Fetch Staff
-        const staffRes = await fetch("/api/staff");
-        if (staffRes.ok) {
+        if (staffRes?.ok) {
           const staffData = await staffRes.json();
           if (Array.isArray(staffData.staff)) {
             setStaffList(
@@ -559,8 +569,7 @@ export default function AdminPage() {
 
         // Fetch Role Access Permissions
         try {
-          const rolesRes = await fetch("/api/restaurant/roles");
-          if (rolesRes.ok) {
+          if (rolesRes?.ok) {
             const rolesData = await rolesRes.json();
             if (rolesData.permissions) {
               setRolePermissions(rolesData.permissions);
@@ -572,10 +581,11 @@ export default function AdminPage() {
 
         // Fetch Invoices / Bills
         try {
-          const billsRes = await fetch("/api/bills");
-          if (billsRes.ok) {
+          if(!billsRes?.ok)setBillFeed("error");
+          if (billsRes?.ok) {
             const billsData = await billsRes.json();
             if (Array.isArray(billsData.bills)) {
+              setBillFeed("ok");
               setInvoices(
                 billsData.bills.map((b: any) => ({
                   id: b.id,
@@ -590,14 +600,14 @@ export default function AdminPage() {
                   paid_at: b.created_at,
                 }))
               );
-            }
+            } else setBillFeed("error");
           }
         } catch {
-          // ignore
+          setBillFeed("error");
         }
       }
     } catch {
-      // Gracefully fall back to local starter data if fresh
+      setDashboardError(true);
     } finally {
       fetchInFlightRef.current = false;
       if (isInitial) {
@@ -647,23 +657,18 @@ export default function AdminPage() {
     setRolesSaveMessage("Reset to recommended operational defaults. Click 'Save Access Matrix' to apply.");
   };
 
+  useRestaurantLive(restaurantId, () => fetchData(false), 8000);
   useEffect(() => {
     fetchData(true);
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 8000);
-    return () => clearInterval(interval);
   }, [fetchData]);
 
   // Derived dashboard metrics
-  const activeTablesCount = tables.filter((t) => t.status === "occupied").length;
+  const activeTablesCount = tables.filter(t=>!t.cleaning_order_id&&(t.status==="occupied"||orders.some(o=>o.table_number===t.table_number&&o.status!=="cancelled"))).length;
   const activeWaiterCallsCount = waiterCalls.filter((call) => call.status === "active").length;
   const pendingApprovalCount = pendingApprovals.filter(
     (batch) => batch.status === "awaiting_approval"
   ).length;
-  const dashboardTables = [...tables]
-    .sort((first, second) => Number(second.status === "occupied") - Number(first.status === "occupied"))
-    .slice(0, 8);
+
 
   // Filtered Menu Items
   const filteredMenuItems = useMemo(() => {
@@ -1310,26 +1315,9 @@ export default function AdminPage() {
     orderId: string,
     newStatus: "preparing" | "served" | "completed"
   ) => {
-    if (newStatus === "completed") {
-      kdsCompletedOrderIdsRef.current.add(orderId);
-    }
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        return {
-          ...o,
-          status: newStatus,
-          order_items: o.order_items?.map((it) => ({
-            ...it,
-            item_status: newStatus === "completed" ? "served" : newStatus,
-          })),
-        };
-      })
-    );
-
     try {
-      const markStatus = newStatus === "completed" ? "served" : newStatus;
-      await fetch("/api/kitchen", {
+      const markStatus = newStatus === "preparing" ? "preparing" : "ready";
+      const result = await fetch("/api/kitchen", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1337,51 +1325,31 @@ export default function AdminPage() {
           markAllStatus: markStatus,
         }),
       });
+      if (!result.ok) throw new Error("Refresh the order before continuing");
+      setOrders(prev => prev.map(o => o.id === orderId ? {...o,status:markStatus==="ready"?"completed":"preparing"} : o));
     } catch (err) {
+      window.alert("Could not update ticket. Check its current status.");
       console.error("[KDS] Error updating order status:", err);
     }
   };
 
-  const handleApproveOrder = async (orderId: string) => {
-    if (typeof window !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(15);
-    }
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: "preparing" } : o))
-    );
+  const decideOrder = async (orderId:string,action:"approve"|"reject",reason?:string) => {
+    const tableNumber=orders.find(order=>order.id===orderId)?.table_number;
+    if(!tableNumber){await fetchData();return;}
     try {
-      await fetch("/api/orders/approve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "approve", orderId }),
+      const response=await fetch("/api/orders/approve",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action,tableNumber,orderId,reason})
       });
-    } catch (err) {
-      console.error("Failed to approve order:", err);
+      if(!response.ok) throw new Error("Could not update the order");
+    } catch {
+      window.alert("Could not confirm this change. Check the refreshed order before trying again.");
     } finally {
-      fetchData();
+      await fetchData();
     }
   };
-
-  const handleRejectOrder = async (orderId: string, reason?: string) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: "cancelled" } : o))
-    );
-    try {
-      await fetch("/api/orders/approve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "reject",
-          orderId,
-          reason: reason || "Rejected by floor captain",
-        }),
-      });
-    } catch (err) {
-      console.error("Failed to reject order:", err);
-    } finally {
-      fetchData();
-    }
-  };
+  const handleApproveOrder = (id:string) => decideOrder(id,"approve");
+  const handleRejectOrder = (id:string,reason?:string) => decideOrder(id,"reject",reason || "Rejected by floor captain");
 
   const handleApproveBatch = async (batch: PendingBatch) => {
     if (typeof window !== "undefined" && navigator.vibrate) {
@@ -1483,6 +1451,7 @@ export default function AdminPage() {
     activity: { title: "Audit & Activity Logs", breadcrumb: ["Admin", "Staff", "Activity"] },
     customers: { title: "Customer Directory", breadcrumb: ["Admin", "CRM", "Customers"] },
     support: { title: "Support Cases & Feedback", breadcrumb: ["Admin", "CRM", "Support"] },
+    billing: { title:"Billing POS",breadcrumb:["Admin","Finance","Billing POS"] },
     invoices: { title: "Invoices & Receipts", breadcrumb: ["Admin", "Finance", "Invoices"] },
     cash_register: { title: "Day-End Cash Register", breadcrumb: ["Admin", "Finance", "Register"] },
     taxes: { title: "Taxes & Financial Year", breadcrumb: ["Admin", "Finance", "Taxes"] },
@@ -1534,209 +1503,61 @@ export default function AdminPage() {
           {/* ======================================================== */}
           {/* VIEW: DASHBOARD */}
           {/* ======================================================== */}
-          {currentView === "dashboard" && (
-            <div className="space-y-4 sm:space-y-5">
-              <section className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h1 className="text-lg font-bold text-slate-900">Today at {restaurantName}</h1>
-                  <p className="text-sm text-slate-500">Live service overview</p>
+          {(currentView==="dashboard" || currentView==="floor") && <>
+            {currentView==="floor" && <>
+              <WaiterCallBanner
+                calls={waiterCalls}
+                orderContexts={tableOrderContexts}
+                onAcknowledge={handleAcknowledgeWaiterCall}
+              />
+
+              {/* Persistent Floor Approvals Strip with 30s Auto-Approve */}
+              <FloorApprovalsStrip
+                batches={pendingApprovals}
+                autoApproveSeconds={30}
+                onApprove={handleApproveBatch}
+                onReject={handleRejectBatch}
+              />
+
+
+            </>}
+            <CleaningQueue refresh={()=>void fetchData(true)}/>
+            <ServiceWorkspace invoices={invoices} billFeed={dashboardError?"error":billFeed} floor={currentView==="floor"} name={restaurantName}
+              tables={tables} orders={orders} loading={isLoading} offline={dashboardError}
+              revenue={dashboardMetrics.todayRevenue} attention={dashboardMetrics.needsAttentionCount}
+              calls={activeWaiterCallsCount} approvals={pendingApprovalCount}
+              go={setCurrentView} refresh={()=>void fetchData(true)}
+              add={()=>{
+                    const existingNums = tables
+                      .map((t) => parseInt(t.table_number.replace(/\D/g, ""), 10))
+                      .filter((n) => !isNaN(n));
+                    const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 6;
+                    const nextNum = maxNum + 1;
+                    setNewTableNumberInput(nextNum < 10 ? `T0${nextNum}` : `T${nextNum}`);
+                    setIsAddTableModalOpen(true);
+              }}
+              edit={o=>setActiveEditOrder({orderId:o.id,tableNumber:o.table_number})}
+              move={(table,mode)=>setTransferModal({isOpen:true,table,mode})}
+              qr={setSelectedQRTable} remove={t=>void handleDeleteTable(t.id,t.table_number)}
+              toggle={t=>setTables(prev=>prev.map(row=>row.id===t.id?{...row,status:t.status==="occupied"?"available":"occupied"}:row))}
+            />
+            {currentView==="dashboard" && <>
+              <Refunds/>
+              <details className="bg-white rounded-2xl border border-slate-200">
+                <summary className="cursor-pointer p-4 font-semibold">Restaurant setup &amp; stock</summary>
+<section className="rounded-xl border border-slate-200 bg-white p-4">
+                <h2 className="font-bold text-slate-900">Service setup</h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {([["menu_items", "Menu items", menuItems.length],["floor","Tables",tables.length],["staff","Staff",staffList.length]] as const).map(([view,label,count]) =>
+                    <button key={view} className={count ? "rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800" : "rounded-lg bg-amber-50 px-3 py-2 text-amber-900"} onClick={()=>setCurrentView(view)}>{count ? label+" · "+count : "Add "+label}</button>)}
+                  <button className="px-3 text-blue-700" onClick={()=>setCurrentView("qr_studio")}>Review table QR codes →</button>
                 </div>
+                <p className="mt-3 text-sm text-slate-600">{orders.filter(o=>o.order_items?.some(i=>String(i.item_status)==="ready")).length} orders awaiting pickup · {menuItems.filter(m=>!m.is_available).length} unavailable dishes</p>
               </section>
+              </details>
+            </>}
+          </>}
 
-              <section
-                aria-label="Service attention"
-                className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3"
-              >
-                <span className="mr-1 text-xs font-semibold uppercase text-slate-500">Needs attention</span>
-                {activeWaiterCallsCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentView("floor")}
-                    className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100"
-                  >
-                    <i className="fa-solid fa-bell-concierge" />
-                    {activeWaiterCallsCount} waiter {activeWaiterCallsCount === 1 ? "call" : "calls"}
-                  </button>
-                )}
-                {pendingApprovalCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentView("approvals")}
-                    className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-900 hover:bg-rose-100"
-                  >
-                    <i className="fa-solid fa-clipboard-check" />
-                    {pendingApprovalCount} {pendingApprovalCount === 1 ? "approval" : "approvals"}
-                  </button>
-                )}
-                {dashboardMetrics.needsAttentionCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentView("floor")}
-                    className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-900 hover:bg-rose-100"
-                  >
-                    <i className="fa-solid fa-triangle-exclamation" />
-                    {dashboardMetrics.needsAttentionCount} tables need attention
-                  </button>
-                )}
-                {activeWaiterCallsCount === 0 && pendingApprovalCount === 0 && dashboardMetrics.needsAttentionCount === 0 && (
-                  <span className="text-sm text-slate-600">No urgent service issues</span>
-                )}
-              </section>
-
-              <section aria-label="Today's service metrics" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-                <div className="rounded-xl border border-slate-200 bg-white p-4">
-                  <p className="text-sm font-medium text-slate-500">Paid sales today</p>
-                  <p className="mt-2 text-2xl font-bold text-slate-900">
-                    ₹{dashboardMetrics.todayRevenue.toLocaleString("en-IN")}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-4">
-                  <p className="text-sm font-medium text-slate-500">Open dine-in orders</p>
-                  <p className="mt-2 text-2xl font-bold text-slate-900">{orders.length}</p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-4">
-                  <p className="text-sm font-medium text-slate-500">Tables occupied</p>
-                  <p className="mt-2 text-2xl font-bold text-slate-900">
-                    {activeTablesCount}<span className="text-base font-medium text-slate-400"> / {tables.length}</span>
-                  </p>
-                </div>
-              </section>
-
-              <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-slate-900">Live dine-in orders</h2>
-                  <AdminButton
-                    variant="ghost"
-                    size="sm"
-                    rightIcon="fa-arrow-right"
-                    onClick={() => setCurrentView("orders")}
-                  >
-                    All orders
-                  </AdminButton>
-                </div>
-
-                <AdminDataTable<OrderRecord>
-                  columns={[
-                    {
-                      key: "table_number",
-                      header: "Table",
-                      width: "80px",
-                      sortable: true,
-                      render: (r) => (
-                        <span className="font-bold text-slate-900">
-                          {r.table_number}
-                        </span>
-                      ),
-                    },
-                    {
-                      key: "customer_name",
-                      header: "Guest",
-                      render: (r) => r.customer_name || "Dine-in Guest",
-                    },
-                    {
-                      key: "items_summary",
-                      header: "Dishes Ordered",
-                      render: (r) => (
-                        <span className="truncate max-w-xs block text-slate-600">
-                          {r.items_summary}
-                        </span>
-                      ),
-                    },
-                    {
-                      key: "total_amount",
-                      header: "Total (₹)",
-                      align: "right",
-                      sortable: true,
-                      render: (r) => (
-                        <span className="font-mono font-bold text-slate-900">
-                          ₹{r.total_amount}
-                        </span>
-                      ),
-                    },
-                    {
-                      key: "status",
-                      header: "Status",
-                      render: (r) => {
-                        const variant: BadgeVariant =
-                          r.status === "preparing"
-                            ? "cooking"
-                            : r.status === "served"
-                            ? "served"
-                            : r.status === "completed"
-                            ? "completed"
-                            : "pending";
-                        return (
-                          <AdminBadge variant={variant} size="sm">
-                            {r.status}
-                          </AdminBadge>
-                        );
-                      },
-                    },
-                    {
-                      key: "created_at",
-                      header: "Time",
-                      align: "right",
-                      render: (r) =>
-                        new Date(r.created_at).toLocaleTimeString("en-IN", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }),
-                    },
-                  ]}
-                  data={orders.slice(0, 5)}
-                  isLoading={isLoading}
-                  emptyTitle="No orders yet"
-                  emptySubtitle="Active table orders dispatched to kitchen will show up here."
-                />
-              </section>
-
-              <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">Floor snapshot</h2>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {activeTablesCount} occupied · {Math.max(tables.length - activeTablesCount, 0)} available
-                    </p>
-                  </div>
-                  <AdminButton
-                    variant="ghost"
-                    size="sm"
-                    rightIcon="fa-arrow-right"
-                    onClick={() => setCurrentView("floor")}
-                  >
-                    Floor plan
-                  </AdminButton>
-                </div>
-                {dashboardTables.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-                    {dashboardTables.map((table) => (
-                      <button
-                        key={table.id}
-                        type="button"
-                        onClick={() => setSelectedQRTable(table)}
-                        className={`flex min-h-16 flex-col justify-center rounded-lg border px-3 py-2 text-left transition-colors ${
-                          table.status === "occupied"
-                            ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
-                            : "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                        }`}
-                      >
-                        <span className="text-sm font-semibold text-slate-900">{table.table_number}</span>
-                        <span className="mt-1 text-xs text-slate-600">
-                          {table.status === "occupied" ? "Occupied" : "Available"}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="py-4 text-sm text-slate-500">No tables configured yet.</p>
-                )}
-              </section>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* VIEW: DISHES & MENU CATALOG */}
-          {/* ======================================================== */}
           {(currentView === "menu_items" || currentView === "stockout") && (
             <div className="space-y-4">
               {/* Quick Bulk Price Adjustment Bar (Only in menu_items) */}
@@ -2203,264 +2024,6 @@ export default function AdminPage() {
           {/* ======================================================== */}
           {/* VIEW: LIVE FLOOR & TABLES */}
           {/* ======================================================== */}
-          {currentView === "floor" && (
-            <div className="space-y-6">
-              {/* Contextual Waiter Call Banner */}
-              <WaiterCallBanner
-                calls={waiterCalls}
-                orderContexts={tableOrderContexts}
-                onAcknowledge={handleAcknowledgeWaiterCall}
-              />
-
-              {/* Persistent Floor Approvals Strip with 30s Auto-Approve */}
-              <FloorApprovalsStrip
-                batches={pendingApprovals}
-                autoApproveSeconds={30}
-                onApprove={handleApproveBatch}
-                onReject={handleRejectBatch}
-              />
-
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Floor Plan & Table Management
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Real-time occupancy, guest orders, and 1-tap table management ({tables.length} tables registered)
-                  </p>
-                </div>
-                <AdminButton
-                  variant="primary"
-                  size="sm"
-                  leftIcon="fa-plus"
-                  onClick={() => {
-                    const existingNums = tables
-                      .map((t) => parseInt(t.table_number.replace(/\D/g, ""), 10))
-                      .filter((n) => !isNaN(n));
-                    const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 6;
-                    const nextNum = maxNum + 1;
-                    setNewTableNumberInput(nextNum < 10 ? `T0${nextNum}` : `T${nextNum}`);
-                    setIsAddTableModalOpen(true);
-                  }}
-                >
-                  Add Table
-                </AdminButton>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {tables.map((t) => {
-                  const activeOrderForTable = orders.find(
-                    (o) =>
-                      o.table_number === t.table_number &&
-                      o.status !== "completed" &&
-                      o.status !== "cancelled"
-                  );
-
-                  return (
-                    <div
-                      key={t.id}
-                      className={`bg-white border rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-md ${
-                        t.status === "occupied" || activeOrderForTable
-                          ? "border-purple-300 ring-2 ring-purple-100"
-                          : "border-slate-200"
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="text-base font-bold text-slate-900">
-                            Table {t.table_number}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <AdminBadge
-                              variant={
-                                t.status === "occupied" || activeOrderForTable
-                                  ? "cooking"
-                                  : "active"
-                              }
-                              size="sm"
-                            >
-                              {t.status === "occupied" || activeOrderForTable
-                                ? "Occupied"
-                                : "Free"}
-                            </AdminBadge>
-                            {!activeOrderForTable && t.status !== "occupied" && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTable(t.id, t.table_number)}
-                                className="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                                title={`Delete Table ${t.table_number}`}
-                              >
-                                <i className="fa-regular fa-trash-can text-xs" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Running Order Status Pill */}
-                        {activeOrderForTable && (
-                          <div className="mb-3 p-2.5 rounded-xl bg-purple-50/80 border border-purple-200 flex items-center justify-between text-xs">
-                            <div className="min-w-0 pr-1">
-                              <span className="font-extrabold text-purple-900 block truncate">
-                                {activeOrderForTable.item_count} items · ₹{activeOrderForTable.total_amount}
-                              </span>
-                              <span className="text-[10px] text-purple-700 capitalize font-medium block">
-                                Status: {activeOrderForTable.status}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActiveEditOrder({
-                                  orderId: activeOrderForTable.id,
-                                  tableNumber: t.table_number,
-                                })
-                              }
-                              className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 active:scale-95 text-white text-[11px] font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-1 shrink-0"
-                              title="Edit items in running order"
-                            >
-                              <i className="fa-solid fa-pen text-[10px]" />
-                              <span>Edit</span>
-                            </button>
-                          </div>
-                        )}
-
-                        <div className="text-xs text-slate-500 space-y-1 mb-4">
-                          <div className="flex justify-between">
-                            <span>QR Token:</span>
-                            <span className="font-mono text-slate-700">
-                              {t.qr_token.slice(0, 10)}...
-                            </span>
-                          </div>
-                          {t.active_bill_amount || activeOrderForTable ? (
-                            <div className="flex justify-between font-semibold text-slate-800">
-                              <span>Running Bill:</span>
-                              <span>
-                                ₹{activeOrderForTable?.total_amount || t.active_bill_amount || 0}
-                              </span>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
-                        {activeOrderForTable && (
-                          <>
-                            <AdminButton
-                              variant="outline"
-                              size="sm"
-                              leftIcon="fa-pen-to-square"
-                              onClick={() =>
-                                setActiveEditOrder({
-                                  orderId: activeOrderForTable.id,
-                                  tableNumber: t.table_number,
-                                })
-                              }
-                              className="w-full text-purple-700 border-purple-200 hover:bg-purple-50 justify-center mb-1 font-bold"
-                            >
-                              Edit Running Order
-                            </AdminButton>
-
-                            <div className="flex items-center gap-1.5 w-full mb-1">
-                              <AdminButton
-                                variant="outline"
-                                size="sm"
-                                leftIcon="fa-arrow-right-arrow-left"
-                                onClick={() =>
-                                  setTransferModal({
-                                    isOpen: true,
-                                    table: t,
-                                    mode: "shift",
-                                  })
-                                }
-                                className="flex-1 text-amber-700 border-amber-200 hover:bg-amber-50 justify-center text-xs font-bold"
-                              >
-                                Shift Table
-                              </AdminButton>
-
-                              <AdminButton
-                                variant="outline"
-                                size="sm"
-                                leftIcon="fa-link"
-                                onClick={() =>
-                                  setTransferModal({
-                                    isOpen: true,
-                                    table: t,
-                                    mode: "join",
-                                  })
-                                }
-                                className="flex-1 text-purple-700 border-purple-200 hover:bg-purple-50 justify-center text-xs font-bold"
-                              >
-                                Join Table
-                              </AdminButton>
-                            </div>
-                          </>
-                        )}
-
-                        <AdminButton
-                          variant="outline"
-                          size="sm"
-                          leftIcon="fa-qrcode"
-                          onClick={() => setSelectedQRTable(t)}
-                          className="flex-1"
-                        >
-                          Print QR
-                        </AdminButton>
-
-                        <AdminButton
-                          variant={
-                            t.status === "occupied" || activeOrderForTable
-                              ? "ghost"
-                              : "primary"
-                          }
-                          size="sm"
-                          onClick={async () => {
-                            if (activeOrderForTable) {
-                              try {
-                                await fetch("/api/bills/settle", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({
-                                    orderId: activeOrderForTable.id,
-                                    tableNumber: t.table_number,
-                                    paymentMode: "cash",
-                                  }),
-                                });
-                                await fetchData(true);
-                              } catch (e) {
-                                console.error("Error vacating table", e);
-                              }
-                            } else {
-                              setTables((prev) =>
-                                prev.map((tbl) =>
-                                  tbl.id === t.id
-                                    ? {
-                                        ...tbl,
-                                        status:
-                                          tbl.status === "occupied"
-                                            ? "available"
-                                            : "occupied",
-                                      }
-                                    : tbl
-                                )
-                              );
-                            }
-                          }}
-                        >
-                          {t.status === "occupied" || activeOrderForTable
-                            ? "Settle / Vacate"
-                            : "Occupy"}
-                        </AdminButton>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* VIEW: TABLE QR STUDIO */}
-          {/* ======================================================== */}
           {currentView === "qr_studio" && (
             <TableQRStudioView
               tables={tables as any}
@@ -2714,6 +2277,7 @@ export default function AdminPage() {
           {/* ======================================================== */}
           {/* VIEW: INVOICES & RECEIPTS */}
           {/* ======================================================== */}
+          {currentView==="billing" && <BillingDesk orders={orders} refresh={()=>void fetchData(true)} receipts={()=>setCurrentView("invoices")} loading={isLoading} offline={dashboardError} name={restaurantName}/>}
           {currentView === "invoices" && (
             <div className="space-y-4">
               <AdminTableFilters

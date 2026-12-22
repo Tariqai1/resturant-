@@ -1,3 +1,4 @@
+import { authUnavailable, unavailable } from "@/lib/supabase/resilience";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { resolveStaffContext } from "@/lib/auth/staff-context";
@@ -12,10 +13,13 @@ export async function GET() {
   try {
     const supabase = await createClient();
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { user }, error: authError,
+  } = await supabase.auth.getUser();
+  if (authUnavailable(authError)) return unavailable();
 
-    const staffContext = user ? await resolveStaffContext(user) : null;
+    let lookupFailed = false;
+    const staffContext = user ? await resolveStaffContext(user, () => { lookupFailed = true; }) : null;
+    if (lookupFailed) return unavailable();
     const restoId = staffContext?.restaurantId || "default";
 
     const permissions = getRolePermissions(restoId);

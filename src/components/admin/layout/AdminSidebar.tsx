@@ -23,6 +23,7 @@ export type AdminViewType =
   | "activity"
   | "customers"
   | "support"
+  | "billing"
   | "invoices"
   | "cash_register"
   | "taxes"
@@ -57,8 +58,8 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Live Floor & KDS",
         icon: "fa-table-cells",
         subItems: [
-          { id: "dashboard", label: "Overview & Metrics", icon: "fa-chart-pie" },
-          { id: "floor", label: "Tables & Live Floor", icon: "fa-table-cells" },
+          { id: "dashboard", label: "Overview", icon: "fa-chart-pie" },
+          { id: "floor", label: "Live floor", icon: "fa-table-cells" },
           { id: "kitchen", label: "Kitchen KDS", icon: "fa-fire-burner" },
           { id: "orders", label: "Live Dine-In Orders", icon: "fa-receipt" },
           { id: "online_orders", label: "Online Orders & Store", icon: "fa-motorcycle" },
@@ -107,7 +108,8 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Billing & Treasury",
         icon: "fa-money-bill-transfer",
         subItems: [
-          { id: "invoices", label: "Invoices & Receipts", icon: "fa-file-invoice-dollar" },
+          { id: "billing", label: "Billing POS", icon: "fa-cash-register" },
+        { id: "invoices", label: "Invoices & Receipts", icon: "fa-file-invoice-dollar" },
           { id: "cash_register", label: "Day-End Register", icon: "fa-cash-register" },
           { id: "taxes", label: "Taxes & Financial Year", icon: "fa-calculator" },
         ],
@@ -177,7 +179,7 @@ export default function AdminSidebar({
         if (role === "kitchen") return viewId === "kitchen";
         if (role === "waiter") return viewId === "floor" || viewId === "orders" || viewId === "online_orders";
         if (role === "captain") return viewId === "floor" || viewId === "orders" || viewId === "kitchen" || viewId === "online_orders";
-        if (role === "cashier") return viewId === "invoices" || viewId === "cash_register" || viewId === "orders" || viewId === "online_orders";
+        if (role === "cashier") return viewId === "billing" || viewId === "invoices" || viewId === "cash_register" || viewId === "orders" || viewId === "online_orders";
         if (role === "manager") return viewId !== "settings";
         return true;
       }
@@ -186,7 +188,7 @@ export default function AdminSidebar({
       if (viewId === "orders" || viewId === "approvals" || viewId === "online_orders") return perms.canAccessOrders ?? true;
       if (viewId === "kitchen") return perms.canAccessKitchen ?? false;
       if (viewId === "menu_items" || viewId === "menu_categories" || viewId === "stockout") return perms.canAccessMenu ?? false;
-      if (viewId === "invoices" || viewId === "cash_register" || viewId === "taxes") return perms.canAccessInvoices ?? false;
+      if (viewId === "billing" || viewId === "invoices" || viewId === "cash_register" || viewId === "taxes") return perms.canAccessInvoices ?? false;
       if (viewId === "staff" || viewId === "roles" || viewId === "activity") return perms.canAccessStaff ?? false;
       if (viewId === "qr_studio" || viewId === "hardware" || viewId === "settings") return perms.canAccessSettings ?? false;
       return true;
@@ -237,7 +239,7 @@ export default function AdminSidebar({
         {/* Brand Header */}
         <div className="h-16 px-4 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-md shadow-purple-600/20 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-md shadow-emerald-700/20 shrink-0">
               <i className="fa-solid fa-utensils text-sm" />
             </div>
             {!isCollapsed && (
@@ -245,7 +247,7 @@ export default function AdminSidebar({
                 <h1 className="text-sm font-bold text-slate-900 truncate tracking-tight">
                   {restaurantName}
                 </h1>
-                <span className="text-[10px] font-mono text-purple-600 font-semibold uppercase tracking-wider block">
+                <span className="text-[10px] font-mono text-emerald-700 font-semibold uppercase tracking-wider block">
                   Owner Admin Deck
                 </span>
               </div>
@@ -279,7 +281,7 @@ export default function AdminSidebar({
           {visibleNavSections.map((section, secIdx) => (
             <div key={secIdx} className="space-y-1">
               {!isCollapsed && (
-                <h3 className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 font-mono">
+                <h3 className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 font-mono">
                   {section.title}
                 </h3>
               )}
@@ -306,9 +308,9 @@ export default function AdminSidebar({
                       }}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                         isDirectActive
-                          ? "bg-purple-600 text-white shadow-xs"
+                          ? "bg-emerald-700 text-white shadow-xs"
                           : isChildActive && !isOpen
-                          ? "bg-purple-50 text-purple-700 font-semibold"
+                          ? "bg-emerald-50 text-emerald-800 font-semibold"
                           : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
                       } ${isCollapsed ? "justify-center px-0" : "justify-between"}`}
                     >
@@ -318,7 +320,7 @@ export default function AdminSidebar({
                             isDirectActive
                               ? "text-white"
                               : isChildActive
-                              ? "text-purple-600"
+                              ? "text-emerald-700"
                               : "text-slate-400 group-hover:text-slate-600"
                           } ${isCollapsed ? "w-5 text-center" : ""}`}
                         />
@@ -358,7 +360,7 @@ export default function AdminSidebar({
                               }}
                               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
                                 isSubActive
-                                  ? "bg-purple-50 text-purple-700 font-semibold"
+                                  ? "bg-emerald-50 text-emerald-800 font-semibold"
                                   : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
                               }`}
                             >
@@ -366,14 +368,14 @@ export default function AdminSidebar({
                                 <i
                                   className={`fa-solid ${sub.icon} text-[11px] ${
                                     isSubActive
-                                      ? "text-purple-600"
+                                      ? "text-emerald-700"
                                       : "text-slate-400"
                                   }`}
                                 />
                                 <span className="truncate">{sub.label}</span>
                               </div>
                               {sub.badge && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                                   {sub.badge}
                                 </span>
                               )}

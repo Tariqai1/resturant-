@@ -1,3 +1,4 @@
+import { authUnavailable, unavailable } from "@/lib/supabase/resilience";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -46,10 +47,13 @@ async function persistStaffRoleToResto(
 export async function GET(request: Request) {
   const supabase = await createClient();
   const {
-    data: { user },
+    data: { user }, error: authError,
   } = await supabase.auth.getUser();
+  if (authUnavailable(authError)) return unavailable();
 
-  const staffContext = await resolveStaffContext(user);
+  let lookupFailed = false;
+  const staffContext = await resolveStaffContext(user, () => { lookupFailed = true; });
+  if (lookupFailed) return unavailable();
   if (!staffContext) {
     return NextResponse.json({ message: "Staff authentication required" }, { status: 401 });
   }

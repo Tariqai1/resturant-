@@ -1,3 +1,5 @@
+import { authUnavailable, unavailable } from "@/lib/supabase/resilience";
+import { catalog, invalidateCatalog } from "@/lib/catalog";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -70,26 +72,30 @@ async function saveAiDishFacts(restaurantId: string, itemId: string, value: unkn
 export async function GET() {
   const supabase = await createClient();
   const {
-    data: { user },
+    data: { user }, error: authError,
   } = await supabase.auth.getUser();
+  if (authUnavailable(authError)) return unavailable();
 
   if (!user) {
     return NextResponse.json({ message: "Staff authentication required" }, { status: 401 });
   }
 
-  const staffContext = await resolveStaffContext(user);
+  let lookupFailed = false;
+  const staffContext = await resolveStaffContext(user, () => { lookupFailed = true; });
+  if (lookupFailed) return unavailable();
   if (!staffContext) {
     return NextResponse.json({ message: "Staff record not found" }, { status: 403 });
   }
 
   const admin = createAdminClient();
 
-  const [restaurantResult, categoriesResult, itemsResult, tablesResult] = await Promise.all([
+  const [restaurantResult, [categoriesResult, itemsResult], tablesResult] = await Promise.all([
     admin
       .from("restaurants")
       .select("id, name, gstin")
       .eq("id", staffContext.restaurantId)
       .maybeSingle(),
+    catalog(staffContext.restaurantId, () => Promise.all([
     admin
       .from("menu_categories")
       .select("id, name, sort_order, is_archived")
@@ -101,6 +107,7 @@ export async function GET() {
       .select("id, category_id, name, description, price, cost_price, is_veg, is_available, is_bestseller, photo_url, created_at")
       .eq("restaurant_id", staffContext.restaurantId)
       .order("name", { ascending: true }),
+    ])),
     admin
       .from("restaurant_tables")
       .select("id, table_number, qr_token")
@@ -192,6 +199,7 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
+  invalidateCatalog(staffContext.restaurantId);
 
   const specialTagVal = body.specialTag !== undefined ? body.specialTag : (newItem.is_bestseller ? "Chef's Special" : null);
   if (specialTagVal) {
@@ -292,6 +300,7 @@ export async function PATCH(request: Request) {
   if (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
+  invalidateCatalog(staffContext.restaurantId);
 
   if (specialTag !== undefined) {
     setDishSpecialTag(itemId, specialTag);
@@ -375,6 +384,7 @@ export async function DELETE(request: Request) {
   if (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
+  invalidateCatalog(staffContext.restaurantId);
 
   return NextResponse.json({ ok: true });
 }

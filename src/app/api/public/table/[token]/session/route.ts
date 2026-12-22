@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, { params }: SessionRouteContext
       .maybeSingle();
 
     if (existingSession) {
-      const response = NextResponse.json({ ok: true, sessionId: existingSession.id });
+      const response = NextResponse.json({ ok: true, sessionId: existingSession.id, chatEnabled: Boolean(process.env.ANTHROPIC_API_KEY) });
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest, { params }: SessionRouteContext
     return NextResponse.json({ message: "Could not start table session" }, { status: 500 });
   }
 
-  const response = NextResponse.json({ ok: true, sessionId: session.id });
+  const response = NextResponse.json({ ok: true, sessionId: session.id, chatEnabled: Boolean(process.env.ANTHROPIC_API_KEY) });
   response.headers.set("Cache-Control", "no-store");
   response.headers.append(
     "Set-Cookie",

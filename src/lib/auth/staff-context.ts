@@ -15,10 +15,19 @@ export type ResolvedStaffContext = {
   permissions: StaffOrderPermissions;
 };
 
-export async function resolveStaffContext(user?: User | null): Promise<ResolvedStaffContext | null> {
+export async function resolveStaffContext(user?: User | null, onLookupFailure?: () => void): Promise<ResolvedStaffContext | null> {
   const admin = createAdminClient();
-  const isSuper = user ? await isSuperAdminUser(user) : false;
   const cookieStore = await cookies();
+  // Only overlap read-only lookups within this request. Never cache permissions across users.
+  const directLogin = user?.id && !cookieStore.has("od_active_staff") && !cookieStore.has("od_impersonate_resto");
+  const lookup = (userId: string) => admin.from("staff_users")
+    .select("id, name, role, restaurant_id, restaurants(name)")
+    .eq("auth_user_id", userId)
+    .maybeSingle();
+  const [isSuper, directStaff] = await Promise.all([
+    user ? isSuperAdminUser(user) : false,
+    directLogin && user ? lookup(user.id) : null,
+  ]);
 
   // Check impersonation for Super Admin
   if (isSuper) {
@@ -62,6 +71,7 @@ export async function resolveStaffContext(user?: User | null): Promise<ResolvedS
     }
   }
 
+  let restaurantName: string | undefined;
   let staffRecord: {
     id: string;
     name: string;
@@ -88,13 +98,11 @@ export async function resolveStaffContext(user?: User | null): Promise<ResolvedS
 
   // 2. Fallback: Lookup staff by auth_user_id (e.g. direct Supabase login)
   if (!staffRecord && user?.id) {
-    const { data } = await admin
-      .from("staff_users")
-      .select("id, name, role, restaurant_id")
-      .eq("auth_user_id", user.id)
-      .maybeSingle();
-
+    const { data, error } = directStaff ?? await lookup(user.id);
+    if (error && onLookupFailure) { onLookupFailure(); return null; }
     if (data) {
+      const restaurant = data.restaurants as unknown as {name:string} | null;
+      restaurantName = restaurant?.name;
       staffRecord = data;
     }
   }
@@ -111,6 +119,7 @@ export async function resolveStaffContext(user?: User | null): Promise<ResolvedS
       .maybeSingle();
 
     if (restaurant) {
+      restaurantName = restaurant.name;
       // Find or treat as owner of this restaurant
       const { data: ownerStaff } = await admin
         .from("staff_users")
@@ -145,6 +154,7 @@ export async function resolveStaffContext(user?: User | null): Promise<ResolvedS
       .maybeSingle();
 
     if (latestResto) {
+      restaurantName = latestResto.name;
       staffRecord = {
         id: user?.id || "super-admin",
         name: "Super Admin",
@@ -158,12 +168,11 @@ export async function resolveStaffContext(user?: User | null): Promise<ResolvedS
     return null;
   }
 
-  // Fetch restaurant name
-  const { data: resto } = await admin
-    .from("restaurants")
-    .select("name")
-    .eq("id", staffRecord.restaurant_id)
-    .maybeSingle();
+  if (!restaurantName) {
+    const { data } = await admin.from("restaurants").select("name")
+      .eq("id", staffRecord.restaurant_id).maybeSingle();
+    restaurantName = data?.name;
+  }
 
   const effectiveRole = staffRecord.role === "staff" ? "waiter" : staffRecord.role;
   const permissions = getStaffPermissions(staffRecord.id, effectiveRole);
@@ -174,7 +183,7 @@ export async function resolveStaffContext(user?: User | null): Promise<ResolvedS
     name: staffRecord.name,
     role: effectiveRole,
     restaurantId: staffRecord.restaurant_id,
-    restaurantName: resto?.name || "Order Desk",
+    restaurantName: restaurantName || "Order Desk",
     isSuperAdmin: isSuper,
     permissions,
   };

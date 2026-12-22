@@ -4,10 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:modals": "node scratch/qa-db/dialogs.mjs",
+    "test:mobile": "node scratch/qa-db/mobile.mjs",
+    "test:ui": "node scratch/qa-db/audit.mjs",
+    "test:desks": "node scratch/qa-db/desks.mjs",
+    "test:stations": "node scratch/qa-db/stations.mjs",
+    "test:workspace": "node scratch/qa-db/workspace.mjs",
+    "test:service": "node scratch/qa-db/check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -17,6 +24,7 @@
     "@types/leaflet": "^1.9.22",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
+    "fast-sha256": "1.3.0",
     "framer-motion": "^13.4.4",
     "leaflet": "^1.9.4",
     "next": "16.3.5",

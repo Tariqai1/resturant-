@@ -53,7 +53,7 @@ export default function EnterTableCodePage() {
       style={{ backgroundColor: "var(--paper)" }}
     >
       <div
-        className="w-full max-w-sm rounded p-6 relative border"
+        className="table-entry w-full max-w-sm rounded p-6 relative border"
         style={{
           backgroundColor: "var(--paper)",
           borderColor: "var(--hairline)",
@@ -66,7 +66,7 @@ export default function EnterTableCodePage() {
 
         {/* Header */}
         <div className="text-center pt-2 pb-5 border-b border-dashed" style={{ borderColor: "var(--hairline)" }}>
-          <span className="font-heading text-xs tracking-wider uppercase font-bold" style={{ color: "var(--rust)" }}>
+          <span className="font-heading text-xs tracking-wider uppercase font-bold" style={{ color: "var(--ink)" }}>
             Table Self-Order
           </span>
           <h1 className="font-heading text-2xl font-bold mt-1" style={{ color: "var(--ink)" }}>
@@ -92,7 +92,7 @@ export default function EnterTableCodePage() {
                 justifyContent: "center",
               }}
             >
-              {code || <span style={{ color: "var(--hairline)" }}>_ _ _ _</span>}
+              {code || <span style={{ color: "var(--ink-soft)" }}>_ _ _ _</span>}
             </div>
           </div>
 
@@ -151,7 +151,7 @@ export default function EnterTableCodePage() {
             </button>
             <button
               type="button"
-              onClick={handleBackspace}
+              aria-label="Delete last digit" onClick={handleBackspace}
               className="h-12 rounded text-xs font-semibold text-stone-600 transition-colors cursor-pointer"
               style={{
                 backgroundColor: "transparent",

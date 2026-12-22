@@ -1,5 +1,6 @@
 "use client";
 
+import { menuImage } from "@/lib/menuImage";
 import React, { useState, useEffect, useRef } from "react";
 import { MenuItem, PortionType, CartMap, RestaurantFeatures, ActiveOrder } from "./TableTypes";
 import { triggerHaptic, getFoodEmoji } from "./tableUtils";
@@ -467,6 +468,13 @@ export default function TableAiWaiterModal({
         return;
       }
 
+      const bootstrapData = await sessionBootstrap.json().catch(() => null);
+      if (bootstrapData?.chatEnabled === false) {
+        await legacyFallback();
+        setLoading(false);
+        return;
+      }
+
       const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `wa_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
@@ -862,7 +870,7 @@ export default function TableAiWaiterModal({
                           <div className="flex items-center gap-2 shrink-0">
                             {dish.photo_url ? (
                               <img
-                                src={dish.photo_url}
+                                decoding="async" src={menuImage(dish.photo_url)}
                                 alt={dish.name}
                                 className="w-10 h-10 rounded-lg object-cover border border-stone-200"
                               />

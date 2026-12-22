@@ -20,12 +20,15 @@ export async function GET() {
 
   const schemaMissing = error?.code === "42P01" || error?.code === "PGRST205";
 
+  const denied = error?.code === "42501";
+  const ok = !error || denied;
   return NextResponse.json(
     {
-      ok: !schemaMissing,
-      database: "reachable",
-      schema: schemaMissing ? "missing" : "configured_or_rls_protected",
+      ok,
+      database: ok || schemaMissing ? "reachable" : "unavailable",
+      schema: schemaMissing ? "missing" : ok ? "configured_or_rls_protected" : "unknown",
+      region: process.env.VERCEL_REGION || "local",
     },
-    { status: schemaMissing ? 503 : 200 },
+    { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

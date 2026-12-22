@@ -77,7 +77,9 @@ describe("POST /api/public/table/[token]/session", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, sessionId: "session-live" });
+    const data = await response.json();
+    expect(data).toMatchObject({ ok: true, sessionId: "session-live" });
+    expect(typeof data.chatEnabled).toBe("boolean");
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
@@ -87,7 +89,9 @@ describe("POST /api/public/table/[token]/session", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, sessionId: "session-1" });
+    const data = await response.json();
+    expect(data).toMatchObject({ ok: true, sessionId: "session-1" });
+    expect(typeof data.chatEnabled).toBe("boolean");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
     expect(response.headers.get("set-cookie")).toContain("SameSite=Strict");

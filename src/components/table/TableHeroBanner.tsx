@@ -121,14 +121,6 @@ export default function TableHeroBanner({
           </div>
 
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-            {/* Live Social Proof Rating Pill */}
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-100/90 border border-amber-300 px-1.5 py-0.2 rounded-md leading-none">
-              <i className="fa-solid fa-star text-[9px] text-amber-600" />
-              <span>4.8</span>
-            </span>
-
-            <span className="text-stone-300 text-[10px]">•</span>
-
             {isDelivery ? (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded-md leading-none">
                 <i className="fa-solid fa-motorcycle text-[9px] text-amber-700" />
@@ -169,7 +161,7 @@ export default function TableHeroBanner({
             waiterCooldown <= 0
               ? {
                   borderColor: "var(--rust)",
-                  color: "var(--rust)",
+                  color: "var(--ink)",
                 }
               : undefined
           }

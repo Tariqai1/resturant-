@@ -1,3 +1,4 @@
+import { menuImage } from "@/lib/menuImage";
 import React from "react";
 import { MenuItem, RestaurantFeatures, CartItem, ScoredUpsell } from "./TableTypes";
 import { RestaurantOfferConfig, SmartUpsellConfig } from "@/lib/types/offers";
@@ -82,8 +83,8 @@ export default function TableCartDrawer({
             </div>
             <button
               type="button"
-              onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold p-1 cursor-pointer hover:bg-black/5"
+              onClick={onClose} aria-label="Close cart"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold p-1 cursor-pointer hover:bg-black/5"
               style={{ color: "var(--ink-soft)" }}
             >
               ✕
@@ -244,7 +245,7 @@ export default function TableCartDrawer({
                         {upsell.photo_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={upsell.photo_url}
+                            decoding="async" src={menuImage(upsell.photo_url)}
                             alt={upsell.name}
                             className="w-8 h-8 rounded-lg object-cover shrink-0"
                           />

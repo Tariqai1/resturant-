@@ -1,6 +1,7 @@
 "use client";
+import ModalLayer from "../ui/ModalLayer";
 
-import React, { useEffect } from "react";
+import React from "react";
 import AdminButton, { ButtonVariant } from "./AdminButton";
 
 interface AdminModalProps {
@@ -36,24 +37,6 @@ export default function AdminModal({
   maxWidth = "md",
   showFooter = true,
 }: AdminModalProps) {
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    }
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const widthClass = {
@@ -73,11 +56,12 @@ export default function AdminModal({
   }[iconVariant];
 
   return (
+    <ModalLayer label={title} busy={isConfirmLoading} onClose={onClose}>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
+        onClick={isConfirmLoading ? undefined : onClose}
       />
 
       {/* Modal Dialog */}
@@ -107,7 +91,7 @@ export default function AdminModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose} disabled={isConfirmLoading} aria-label="Close dialog"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 active:scale-95"
           >
             <i className="fa-solid fa-xmark text-sm" />
@@ -121,8 +105,8 @@ export default function AdminModal({
 
         {/* Footer */}
         {showFooter && (
-          <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
-            <AdminButton variant="outline" size="sm" onClick={onClose}>
+          <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end flex-wrap gap-2.5 shrink-0">
+            <AdminButton variant="outline" size="sm" disabled={isConfirmLoading} onClick={onClose}>
               {cancelText}
             </AdminButton>
             {onConfirm && (
@@ -139,5 +123,6 @@ export default function AdminModal({
         )}
       </div>
     </div>
+    </ModalLayer>
   );
 }

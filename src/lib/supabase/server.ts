@@ -1,3 +1,4 @@
+import { readFetch } from "./resilience";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -8,6 +9,8 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+    global: { fetch: readFetch },
+    db: { retry: false },
       cookies: {
         getAll() {
           return cookieStore.getAll();

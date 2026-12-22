@@ -1,3 +1,4 @@
+import { invalidateCatalog } from "@/lib/catalog";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -105,6 +106,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    invalidateCatalog(staffContext.restaurantId);
     return NextResponse.json({
       ok: true,
       message: `Successfully updated rates for ${updates.length} dishes`,

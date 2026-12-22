@@ -18,7 +18,7 @@ type TableData = {
 };
 
 // 5 Luxury 5-Star Standee Themes
-export const STANDEE_PRESETS = [
+const STANDEE_PRESETS = [
   {
     id: "royal-obsidian",
     name: "Royal Obsidian Gold",
@@ -333,14 +333,14 @@ export default function TablesManagementPage() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-2xl font-black text-white tracking-tight">
-                Table Fleet &amp; 5-Star QR Standees
+                Tables &amp; QR codes
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-mono">
                 {tables.length} tables
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Manage physical restaurant tables, live ordering status, and generate 5-Star acrylic print standees.
+              Manage tables and print QR codes for guests.
             </p>
           </div>
 
@@ -377,7 +377,7 @@ export default function TablesManagementPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span className="font-semibold text-slate-300">{tables.length} configured table stations</span>
-              <span>Tap any table card to customize &amp; print its 5-Star Standee</span>
+              <span>Select a table to customize its QR code.</span>
             </div>
 
             {/* Grid of Table Cards */}
@@ -402,7 +402,7 @@ export default function TablesManagementPage() {
                     </div>
 
                     <div className="pt-3 mt-2 border-t border-slate-800/80 flex items-center justify-between">
-                      <span className="text-[10px] font-mono text-slate-500">
+                      <span className="text-[10px] font-mono text-slate-400 truncate">
                         QR: {table.qr_token.slice(0, 8)}
                       </span>
                       <div className="flex items-center gap-1.5">

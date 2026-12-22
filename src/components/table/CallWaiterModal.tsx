@@ -62,8 +62,8 @@ export default function CallWaiterModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold cursor-pointer hover:bg-black/5"
+            onClick={onClose} aria-label="Close waiter request"
+            className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold cursor-pointer hover:bg-black/5"
             style={{ color: "var(--ink-soft)" }}
           >
             ✕

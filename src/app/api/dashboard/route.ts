@@ -1,3 +1,4 @@
+import { authUnavailable, unavailable } from "@/lib/supabase/resilience";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -135,7 +136,7 @@ function formatOnlineTicket(ord: any) {
   const totalAmount = bill ? Number(bill.total) || subtotal : Math.round(subtotal * 1.05);
 
   const allServed = rawItems.length > 0 && rawItems.every((it) => it.item_status === "served");
-  const anyPreparing = rawItems.some((it) => it.item_status === "preparing");
+  const anyPreparing = rawItems.some((it) => ["preparing","ready"].includes(it.item_status));
   const defaultStage = allServed ? "ready" : anyPreparing ? "preparing" : "received";
   const isNotesDispatched = notes?.includes("[DISPATCH:dispatched]");
   const dispatch = getOrderDispatch(ord.id);
@@ -191,10 +192,13 @@ function formatOnlineTicket(ord: any) {
 export async function GET() {
   const supabase = await createClient();
   const {
-    data: { user },
+    data: { user }, error: authError,
   } = await supabase.auth.getUser();
+  if (authUnavailable(authError)) return unavailable();
 
-  const staffContext = await resolveStaffContext(user);
+  let lookupFailed = false;
+  const staffContext = await resolveStaffContext(user, () => { lookupFailed = true; });
+  if (lookupFailed) return unavailable();
 
   if (!user && !staffContext) {
     return NextResponse.json(
@@ -203,7 +207,7 @@ export async function GET() {
     );
   }
 
-  const isSuper = user ? await isSuperAdminUser(user) : Boolean(staffContext?.isSuperAdmin);
+  const isSuper = staffContext?.isSuperAdmin ?? (user ? await isSuperAdminUser(user) : false);
   const cookieStore = await cookies();
   const impersonateCookie = cookieStore.get("od_impersonate_resto")?.value;
   let impersonating: { id: string; name: string; ownerEmail: string } | null = null;
@@ -237,7 +241,7 @@ export async function GET() {
     ] = await Promise.all([
       admin.from("restaurants").select("id, name, subscription_plan, subscription_status, gstin").eq("id", targetRestoId).single(),
       admin.from("staff_users").select("id, name, role").eq("restaurant_id", targetRestoId).eq("role", "owner").maybeSingle(),
-      admin.from("restaurant_tables").select("id, table_number, status, qr_token").eq("restaurant_id", targetRestoId).order("table_number"),
+      admin.from("restaurant_tables").select("id, table_number, status, qr_token, cleaning_order_id").eq("restaurant_id", targetRestoId).order("table_number"),
       admin.from("orders").select(`
         id,
         table_id,
@@ -254,7 +258,7 @@ export async function GET() {
           menu_items (id, name, is_veg, price)
         )
       `).eq("restaurant_id", targetRestoId).eq("status", "open").order("opened_at", { ascending: true }),
-      admin.from("bills").select("id, total, payment_status, paid_at, order:orders(restaurant_id)").gte("paid_at", todayStart.toISOString()),
+      admin.from("bills").select("id, total, payment_status, paid_at, order:orders!inner(restaurant_id)").eq("order.restaurant_id", targetRestoId).eq("payment_status", "paid").gte("paid_at", todayStart.toISOString()),
       admin.from("menu_items").select("id, name, price, is_veg, is_bestseller").eq("restaurant_id", targetRestoId).eq("is_available", true).order("is_bestseller", { ascending: false }).limit(6),
       admin.from("orders").select(`
         id,
@@ -312,7 +316,7 @@ export async function GET() {
         ticketNumber: `ORD-${(idx + 1).toString().padStart(4, "0")}`,
         tableNumber: tableInfo?.table_number || "T--",
         openedAt: ord.opened_at,
-        status: (rawItems.some((i) => i.item_status === "preparing")
+        status: (rawItems.some((i) => ["preparing","ready"].includes(i.item_status))
           ? "COOKING"
           : rawItems.every((i) => i.item_status === "served")
           ? "SERVED"
@@ -423,6 +427,8 @@ export async function GET() {
     ordersResult,
     billsResult,
     bestsellersResult,
+    closedOnlineOrdersRes,
+    activeStaffQuery,
   ] = await Promise.all([
     targetRestoId
       ? admin
@@ -450,12 +456,12 @@ export async function GET() {
     targetRestoId
       ? admin
           .from("restaurant_tables")
-          .select("id, table_number, status, qr_token")
+          .select("id, table_number, status, qr_token, cleaning_order_id")
           .eq("restaurant_id", targetRestoId)
           .order("table_number")
       : supabase
           .from("restaurant_tables")
-          .select("id, table_number, status, qr_token")
+          .select("id, table_number, status, qr_token, cleaning_order_id")
           .order("table_number"),
     targetRestoId
       ? admin
@@ -502,7 +508,7 @@ export async function GET() {
     targetRestoId
       ? admin
           .from("bills")
-          .select("id, total, payment_status, paid_at, order:orders(restaurant_id)")
+          .select("id, total, payment_status, paid_at, order:orders!inner(restaurant_id)").eq("order.restaurant_id", targetRestoId).eq("payment_status", "paid")
           .gte("paid_at", todayStart.toISOString())
       : supabase
           .from("bills")
@@ -522,10 +528,22 @@ export async function GET() {
           .eq("is_available", true)
           .order("is_bestseller", { ascending: false })
           .limit(6),
+    targetRestoId
+      ? admin.from("orders")
+          .select("id,table_id,status,opened_at,closed_at,restaurant_tables(id,table_number),order_items(id,menu_item_id,qty,unit_price,notes,item_status,menu_items(name,is_veg,price)),bills(id,total,payment_mode,payment_status)")
+          .eq("restaurant_id", targetRestoId)
+          .eq("status", "closed")
+          .order("closed_at", { ascending: false })
+          .limit(30)
+      : Promise.resolve({data: []}),
+    targetRestoId
+      ? admin.from("staff_users").select("id, name, role")
+          .eq("restaurant_id", targetRestoId).eq("is_active", true)
+      : Promise.resolve({ data: [] }),
   ]);
 
   const firstError =
-    restaurantResult.error ?? tablesResult.error ?? ordersResult.error;
+    restaurantResult.error ?? tablesResult.error ?? ordersResult.error ?? billsResult.error;
   if (firstError) {
     return NextResponse.json(
       { ok: false, authenticated: true, error: "Unable to load dashboard data" },
@@ -596,7 +614,7 @@ export async function GET() {
       ticketNumber: `ORD-${(idx + 1).toString().padStart(4, "0")}`,
       tableNumber: tableInfo?.table_number || "T--",
       openedAt: ord.opened_at,
-      status: (rawItems.some((i) => i.item_status === "preparing")
+      status: (rawItems.some((i) => ["preparing","ready"].includes(i.item_status))
         ? "COOKING"
         : rawItems.every((i) => i.item_status === "served")
         ? "SERVED"
@@ -611,34 +629,6 @@ export async function GET() {
     };
   });
 
-  const normalRestoId = restaurantResult.data?.id;
-  const closedOnlineOrdersRes = normalRestoId
-    ? await admin
-        .from("orders")
-        .select(`
-          id,
-          table_id,
-          status,
-          opened_at,
-          closed_at,
-          restaurant_tables (id, table_number),
-          order_items (
-            id,
-            menu_item_id,
-            qty,
-            unit_price,
-            notes,
-            item_status,
-            menu_items (name, is_veg, price)
-          ),
-          bills (id, total, payment_mode, payment_status)
-        `)
-        .eq("restaurant_id", normalRestoId)
-        .eq("status", "closed")
-        .order("closed_at", { ascending: false })
-        .limit(30)
-    : { data: [] };
-
   const activeOnlineOrders = openOrders
     .filter((o: any) => {
       const tbl = Array.isArray(o.restaurant_tables) ? o.restaurant_tables[0]?.table_number : o.restaurant_tables?.table_number;
@@ -652,12 +642,6 @@ export async function GET() {
       return parseOnlineDetails(tbl, o.order_items?.[0]?.notes).isOnline;
     })
     .map(formatOnlineTicket);
-
-  const activeStaffQuery = await admin
-    .from("staff_users")
-    .select("id, name, role")
-    .eq("restaurant_id", restaurantResult.data?.id || targetRestoId)
-    .eq("is_active", true);
 
   let staffMetaRoles: Record<string, any> = {};
   if (restaurantResult.data?.gstin?.startsWith("{")) {

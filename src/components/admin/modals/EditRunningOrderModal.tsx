@@ -67,6 +67,7 @@ export default function EditRunningOrderModal({
   onOrderUpdated,
   onTriggerUndoToast,
 }: EditRunningOrderModalProps) {
+  const [orderLoaded,setOrderLoaded]=useState(false);
   const [items, setItems] = useState<RunningOrderItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -92,6 +93,8 @@ export default function EditRunningOrderModal({
     if (!isOpen || !orderId) return;
 
     let isMounted = true;
+    setOrderLoaded(false);
+    setItems([]);
     setIsLoading(true);
     setErrorMsg("");
     setStagedAdds([]);
@@ -101,9 +104,11 @@ export default function EditRunningOrderModal({
     fetch(`/api/orders/manage?orderId=${encodeURIComponent(orderId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!isMounted || !data) return;
+        if (!isMounted) return;
+        if (!Array.isArray(data?.order?.order_items)) throw new Error("Unavailable order");
         if (data.order && Array.isArray(data.order.order_items)) {
           setItems(data.order.order_items);
+          setOrderLoaded(true);
         }
       })
       .catch(() => {
@@ -135,7 +140,7 @@ export default function EditRunningOrderModal({
     if (!searchQuery.trim()) return [];
     const q = searchQuery.toLowerCase().trim();
     return menuItems
-      .filter((m) => m.is_available && (m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)))
+      .filter((m) => m.is_available && (m.name.toLowerCase().includes(q) || (m.category ?? "").toLowerCase().includes(q)))
       .slice(0, 8);
   }, [searchQuery, menuItems]);
 
@@ -187,7 +192,7 @@ export default function EditRunningOrderModal({
 
   // Submit all staged additions to backend and fire to KDS
   const handleFireStagedItems = async () => {
-    if (stagedAdds.length === 0 || isSubmitting) return;
+    if (!orderLoaded || stagedAdds.length === 0 || isSubmitting) return;
 
     setIsSubmitting(true);
     setErrorMsg("");
@@ -216,15 +221,17 @@ export default function EditRunningOrderModal({
       }
 
       setStagedAdds([]);
-      // Reload order items
-      const refRes = await fetch(`/api/orders/manage?orderId=${encodeURIComponent(orderId)}`);
-      if (refRes.ok) {
-        const refData = await refRes.json();
-        if (refData.order?.order_items) {
-          setItems(refData.order.order_items);
-        }
-      }
       onOrderUpdated();
+      try {
+        const refresh = await fetch(`/api/orders/manage?orderId=${encodeURIComponent(orderId)}`);
+        const fresh = refresh.ok ? await refresh.json() : null;
+        if (!Array.isArray(fresh?.order?.order_items)) throw new Error();
+        setItems(fresh.order.order_items);
+      } catch {
+        setOrderLoaded(false);
+        setItems([]);
+        setErrorMsg("Items added. Reopen this order to refresh the list. Do not submit again.");
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error saving items");
     } finally {
@@ -233,66 +240,50 @@ export default function EditRunningOrderModal({
   };
 
   // Update existing running item quantity
-  const handleUpdateItemQty = async (itemId: string, newQty: number) => {
+  async function changeItem(itemId: string, change: {action:"update_qty";qty:number}|{action:"remove_item";reason?:string}) {
+    if (!orderLoaded || isSubmitting || isLoading) return;
+    const item = items.find(row=>row.id===itemId);
+    if (!item) return;
+    setIsSubmitting(true);
+    setErrorMsg("");
+    try {
+      const response = await fetch("/api/orders/manage", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({orderId,itemId,...change}),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(()=>null);
+        setErrorMsg(result?.message || "Order change rejected. Check the order and try again.");
+        return;
+      }
+      if (change.action==="remove_item") {
+        setItems(rows=>rows.filter(row=>row.id!==itemId));
+        setPendingRemoveItem(null);
+        onTriggerUndoToast({
+          id:item.id,orderId,menuItemId:item.menu_item_id,dishName:item.menu_items?.name || "Dish",
+          qty:item.qty,unitPrice:item.unit_price,notes:item.notes,
+        });
+      } else {
+        setItems(rows=>rows.map(row=>row.id===itemId?{...row,qty:change.qty}:row));
+      }
+      onOrderUpdated();
+    } catch {
+      setOrderLoaded(false);
+      setErrorMsg("Could not confirm the change. Reopen this order to check before retrying.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const handleUpdateItemQty = (itemId:string,qty:number) => {
     triggerHaptic(8);
-    // Optimistic update
-    setItems((prev) =>
-      prev
-        .map((it) => (it.id === itemId ? { ...it, qty: newQty } : it))
-        .filter((it) => it.qty > 0)
-    );
-
-    try {
-      await fetch("/api/orders/manage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "update_qty",
-          orderId,
-          itemId,
-          qty: newQty,
-        }),
-      });
-      onOrderUpdated();
-    } catch {
-      // rollback if failed
-    }
+    if(qty<=0) return setPendingRemoveItem(items.find(row=>row.id===itemId)??null);
+    return changeItem(itemId,{action:"update_qty",qty});
   };
-
-  // Perform item removal (with optional reason & 5s Undo)
-  const handleExecuteRemoval = async (item: RunningOrderItem, reason?: string) => {
+  const handleExecuteRemoval = (item:RunningOrderItem,reason?:string) => {
     triggerHaptic(12);
-
-    // Immediately remove from UI
-    setItems((prev) => prev.filter((it) => it.id !== item.id));
-    setPendingRemoveItem(null);
-
-    // Trigger the 5s Undo Toast in parent
-    onTriggerUndoToast({
-      id: item.id,
-      orderId,
-      menuItemId: item.menu_item_id,
-      dishName: item.menu_items?.name || "Dish",
-      qty: item.qty,
-      unitPrice: item.unit_price,
-      notes: item.notes,
-    });
-
-    try {
-      await fetch("/api/orders/manage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "remove_item",
-          orderId,
-          itemId: item.id,
-          reason: reason || undefined,
-        }),
-      });
-      onOrderUpdated();
-    } catch {
-      // handled
-    }
+    return changeItem(item.id,{action:"remove_item",reason});
   };
 
   const totalRunningAmount = items.reduce(
@@ -307,18 +298,18 @@ export default function EditRunningOrderModal({
   return (
     <AdminModal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={pendingRemoveItem ? () => setPendingRemoveItem(null) : onClose} isConfirmLoading={isSubmitting}
       title={`Edit Running Order — Table ${tableNumber}`}
       maxWidth="2xl"
     >
       <div className="space-y-5">
         {/* Error notification banner if any */}
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center justify-between">
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center justify-between">
             <span>{errorMsg}</span>
             <button
               type="button"
-              onClick={() => setErrorMsg("")}
+              aria-label="Dismiss error" onClick={() => setErrorMsg("")}
               className="text-rose-500 hover:text-rose-700"
             >
               ✕
@@ -484,6 +475,7 @@ export default function EditRunningOrderModal({
                 size="sm"
                 leftIcon="fa-fire"
                 isLoading={isSubmitting}
+                disabled={!orderLoaded}
                 onClick={handleFireStagedItems}
                 className="w-full justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold"
               >
@@ -568,7 +560,7 @@ export default function EditRunningOrderModal({
                               handleUpdateItemQty(it.id, it.qty - 1);
                             }
                           }}
-                          className="w-6 h-6 rounded-md hover:bg-white text-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
+                          className="w-9 h-9 rounded-md hover:bg-white text-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
                           title="Decrease Quantity"
                         >
                           −
@@ -579,7 +571,7 @@ export default function EditRunningOrderModal({
                         <button
                           type="button"
                           onClick={() => handleUpdateItemQty(it.id, it.qty + 1)}
-                          className="w-6 h-6 rounded-md hover:bg-white text-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
+                          className="w-9 h-9 rounded-md hover:bg-white text-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
                           title="Increase Quantity"
                         >
                           +
@@ -590,7 +582,7 @@ export default function EditRunningOrderModal({
                       <button
                         type="button"
                         onClick={() => setPendingRemoveItem(it)}
-                        className="w-7 h-7 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-9 h-9 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
                         title="Remove item"
                       >
                         <i className="fa-solid fa-trash-can text-xs" />
@@ -653,7 +645,7 @@ export default function EditRunningOrderModal({
             Table total: <strong className="text-slate-900 font-mono">₹{totalRunningAmount}</strong>
           </div>
 
-          <AdminButton variant="outline" size="sm" onClick={onClose}>
+          <AdminButton variant="outline" size="sm" disabled={isSubmitting} onClick={onClose}>
             Done
           </AdminButton>
         </div>

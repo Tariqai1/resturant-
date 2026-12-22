@@ -1,5 +1,6 @@
 "use client";
 
+import { menuImage } from "@/lib/menuImage";
 import React from "react";
 import { MenuItem, CartMap } from "./TableTypes";
 import { triggerHaptic } from "./tableUtils";
@@ -59,7 +60,7 @@ export default function TableStarHighlights({
                   {starDish.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={starDish.photo_url}
+                      decoding="async" src={menuImage(starDish.photo_url)}
                       alt={starDish.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       loading="lazy"

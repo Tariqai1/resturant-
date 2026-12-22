@@ -1,5 +1,6 @@
 "use client";
 
+import { menuImage } from "@/lib/menuImage";
 import React, { useState } from "react";
 import { MenuItem, PortionType, CartMap } from "./TableTypes";
 import { triggerHaptic, getFoodEmoji } from "./tableUtils";
@@ -286,7 +287,7 @@ export default function TableRestaurantProfileModal({
                         <div className="w-12 h-12 min-[380px]:w-16 min-[380px]:h-16 rounded-xl overflow-hidden bg-stone-100 shrink-0 border border-stone-200 relative">
                           {dish.photo_url ? (
                             <img
-                              src={dish.photo_url}
+                              decoding="async" src={menuImage(dish.photo_url)}
                               alt={dish.name}
                               className="w-full h-full object-cover"
                               loading="lazy"

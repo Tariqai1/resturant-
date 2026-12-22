@@ -61,14 +61,14 @@ export default function AdminBottomNav({
             onClick={() => onSelectView(item.id)}
             className={`flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition-all relative cursor-pointer active:scale-95 ${
               isActive
-                ? "text-purple-600 font-bold"
-                : "text-slate-400 hover:text-slate-700 font-medium"
+                ? "text-emerald-700 font-bold"
+                : "text-slate-600 hover:text-slate-700 font-medium"
             }`}
           >
             <div className="relative">
               <i
                 className={`fa-solid ${item.icon} text-base mb-0.5 ${
-                  isActive ? "text-purple-600" : "text-slate-400"
+                  isActive ? "text-emerald-700" : "text-slate-600"
                 }`}
               />
               {item.badge !== undefined && (
@@ -90,10 +90,10 @@ export default function AdminBottomNav({
       <button
         type="button"
         onClick={onOpenSidebar}
-        className="flex flex-col items-center justify-center flex-1 py-1 rounded-xl text-slate-400 hover:text-purple-600 font-medium transition-all relative cursor-pointer active:scale-95"
+        className="flex flex-col items-center justify-center flex-1 py-1 rounded-xl text-slate-600 hover:text-emerald-700 font-medium transition-all relative cursor-pointer active:scale-95"
       >
         <div className="relative">
-          <i className="fa-solid fa-bars text-base mb-0.5 text-slate-400" />
+          <i className="fa-solid fa-bars text-base mb-0.5 text-slate-600" />
         </div>
         <span className="text-[10px] tracking-tight leading-none mt-0.5">
           More

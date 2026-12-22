@@ -1,3 +1,4 @@
+import { authUnavailable, unavailable } from "@/lib/supabase/resilience";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,14 +9,17 @@ export async function GET(req: NextRequest) {
   try {
     const supabase = await createClient();
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { user }, error: authError,
+  } = await supabase.auth.getUser();
+  if (authUnavailable(authError)) return unavailable();
 
     if (!user) {
       return NextResponse.json({ message: "Authentication required" }, { status: 401 });
     }
 
-    const staffContext = await resolveStaffContext(user);
+    let lookupFailed = false;
+    const staffContext = await resolveStaffContext(user, () => { lookupFailed = true; });
+    if (lookupFailed) return unavailable();
     if (!staffContext) {
       return NextResponse.json({ message: "Staff context required" }, { status: 403 });
     }
@@ -28,7 +32,10 @@ export async function GET(req: NextRequest) {
     const admin = createAdminClient();
 
     // Query orders with bills and tables scoped by this restaurant
-    const { data: ordersWithBills, error } = await admin
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const [{ data: ordersWithBills, error }, {data: totals, error: totalsError}] = await Promise.all([
+      admin
       .from("orders")
       .select(`
         id,
@@ -40,7 +47,7 @@ export async function GET(req: NextRequest) {
           id,
           table_number
         ),
-        bills (
+        bills!inner (
           id,
           bill_number,
           subtotal,
@@ -53,7 +60,9 @@ export async function GET(req: NextRequest) {
         )
       `)
       .eq("restaurant_id", targetRestaurantId)
-      .order("opened_at", { ascending: false });
+      .order("opened_at", { ascending: false }),
+      admin.rpc("service_totals", { r: targetRestaurantId, since_time: todayStart.toISOString() }),
+    ]);
 
     if (error) {
       console.error("[/api/bills GET] Error fetching orders with bills:", error);
@@ -69,7 +78,7 @@ export async function GET(req: NextRequest) {
       tax_amount: number;
       total: number;
       payment_mode: string;
-      payment_status: "paid" | "unpaid";
+      payment_status: "paid" | "unpaid" | "partially_paid" | "refunded";
       created_at: string;
     }> = [];
 
@@ -89,7 +98,7 @@ export async function GET(req: NextRequest) {
             tax_amount: Number(b.tax_amount) || 0,
             total: Number(b.total) || 0,
             payment_mode: (b.payment_mode || "cash").toLowerCase(),
-            payment_status: b.payment_status === "paid" ? "paid" : "unpaid",
+            payment_status: b.payment_status,
             created_at: b.paid_at || b.updated_at || ord.opened_at,
           });
         }
@@ -97,26 +106,17 @@ export async function GET(req: NextRequest) {
     }
 
     // Filter today's settled bills
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
 
     const todaySettledBills = allBills.filter(
       (b) => b.payment_status === "paid" && new Date(b.created_at) >= todayStart
     );
 
-    const cashSales = todaySettledBills
-      .filter((b) => b.payment_mode === "cash")
-      .reduce((sum, b) => sum + b.total, 0);
-
-    const upiSales = todaySettledBills
-      .filter((b) => b.payment_mode === "upi" || b.payment_mode === "online" || b.payment_mode === "qr")
-      .reduce((sum, b) => sum + b.total, 0);
-
-    const cardSales = todaySettledBills
-      .filter((b) => b.payment_mode === "card" || b.payment_mode === "pos")
-      .reduce((sum, b) => sum + b.total, 0);
-
-    const totalSales = cashSales + upiSales + cardSales;
+    if(totalsError) throw totalsError;
+    const sum=(modes:string[])=>totals.filter((row:{tender:string})=>modes.includes(row.tender)).reduce((n:number,row:{net:number})=>n+Number(row.net),0);
+    const cashSales=sum(["cash"]);
+    const upiSales=sum(["upi","online","qr"]);
+    const cardSales=sum(["card","pos"]);
+    const totalSales=Number((cashSales+upiSales+cardSales).toFixed(2));
     const registerState = getCashRegisterState(targetRestaurantId);
 
     return NextResponse.json({

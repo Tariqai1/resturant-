@@ -1,4 +1,5 @@
 "use client";
+import {ThemeButton} from "../../Appearance";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -139,8 +140,8 @@ export default function AdminHeader({
                   <span
                     className={
                       idx === breadcrumb.length - 1
-                        ? "text-purple-600 font-semibold"
-                        : "hover:text-slate-600"
+                        ? "text-emerald-700 font-semibold"
+                        : "text-slate-600 hover:text-slate-800"
                     }
                   >
                     {bc}
@@ -154,7 +155,7 @@ export default function AdminHeader({
                 {pageTitle}
               </h2>
               {/* Mobile restaurant badge */}
-              <span className="hidden min-[380px]:inline-flex sm:hidden text-[10px] font-mono font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md truncate max-w-[100px] shrink-0">
+              <span className="hidden min-[520px]:inline-flex sm:hidden text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-purple-200 px-1.5 py-0.5 rounded-md truncate max-w-[100px] shrink-0">
                 {restaurantName}
               </span>
             </div>
@@ -302,6 +303,7 @@ export default function AdminHeader({
           )}
         </div>
 
+        <ThemeButton/>
         {/* Notifications Bell */}
         <div className="relative">
           <button
@@ -310,10 +312,10 @@ export default function AdminHeader({
               setShowNotifications(!showNotifications);
               setShowProfileMenu(false);
             }}
-            className="w-9 h-9 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition-colors relative cursor-pointer"
+            aria-label="Notifications" aria-expanded={showNotifications} className="w-9 h-9 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition-colors relative cursor-pointer"
           >
             <i className="fa-regular fa-bell text-sm" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-purple-600 ring-2 ring-white" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-700 ring-2 ring-white" />
           </button>
 
           {/* Notifications Dropdown */}
@@ -326,13 +328,13 @@ export default function AdminHeader({
               <div className="absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-4 text-xs animate-in fade-in zoom-in-95 duration-100">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <span className="font-bold text-slate-900">Notifications</span>
-                  <span className="text-[10px] text-purple-600 font-semibold cursor-pointer">
+                  <span className="text-[10px] text-emerald-700 font-semibold cursor-pointer">
                     Mark all read
                   </span>
                 </div>
                 <div className="py-3 space-y-2.5">
-                  <div className="p-2.5 rounded-xl bg-purple-50/60 border border-purple-100 flex items-start gap-2.5">
-                    <i className="fa-solid fa-fire text-purple-600 mt-0.5 text-xs" />
+                  <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 flex items-start gap-2.5">
+                    <i className="fa-solid fa-fire text-emerald-700 mt-0.5 text-xs" />
                     <div>
                       <p className="font-semibold text-slate-800">
                         Kitchen Dispatch Active
@@ -358,14 +360,14 @@ export default function AdminHeader({
             }}
             className="flex items-center gap-2 p-1.5 sm:px-2 sm:py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
           >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
               {initials}
             </div>
             <div className="hidden xl:block text-left min-w-0 max-w-[130px]">
               <span className="block text-xs font-bold text-slate-900 leading-tight truncate">
                 {userName}
               </span>
-              <span className="block text-[10px] text-purple-600 font-mono leading-none capitalize truncate">
+              <span className="block text-[10px] text-emerald-700 font-mono leading-none capitalize truncate">
                 {userRole === "owner" ? "Restaurant Owner" : userRole}
               </span>
             </div>

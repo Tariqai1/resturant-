@@ -345,6 +345,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ message: "Table not found in the active restaurant" }, { status: 404 });
       }
 
+      let activeIds:string[]=[];
       if (tableData) {
         const { data: openOrders } = await admin
           .from("orders")
@@ -353,9 +354,11 @@ export async function POST(request: NextRequest) {
           .eq("restaurant_id", caller.restaurantId)
           .eq("status", "open");
 
-        const orderIds = (openOrders || []).map((o) => o.id);
+        const orderIds = (openOrders || []).map((o) => o.id).filter(id=>!body.orderId || id===body.orderId);
+          if(!orderIds.length) return NextResponse.json({message:"Order no longer open at this table"},{status:409});
 
-        if (orderIds.length > 0) {
+        activeIds=orderIds;
+          if (orderIds.length > 0) {
           if (isApprove) {
             // Promote ALL 'pending' items in database to 'preparing'
             const { error: itemUpdateError } = await admin
@@ -441,7 +444,7 @@ export async function POST(request: NextRequest) {
 
       // Also mark in-memory batches accordingly
       const matchingBatches = Object.values(state.pendingOrderApprovals || {}).filter(
-        (b) => b.tableNumber === tableNumber && b.status === "awaiting_approval"
+        (b) => activeIds.includes(b.orderId) && b.tableNumber === tableNumber && b.status === "awaiting_approval"
       );
 
       for (const b of matchingBatches) {

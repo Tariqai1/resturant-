@@ -15,7 +15,7 @@
 }
 
 @theme {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 html, body {
@@ -353,7 +353,7 @@ body {
 }
 
 button, a {
-  font: inherit;
+  font-family: inherit;
   transition: transform var(--duration-fast) var(--ease-operational), 
               box-shadow var(--duration-fast) var(--ease-operational),
               background-color var(--duration-fast) var(--ease-operational),
@@ -472,7 +472,7 @@ button:active {
   place-items: center;
   width: 34px;
   height: 34px;
-  background: linear-gradient(135deg, var(--status-pending), #EA580C);
+  background: #99400c;
   color: white;
   border-radius: 9px;
   font-family: 'Oswald', sans-serif;
@@ -1853,3 +1853,185 @@ footer {
   animation: radarWave 2s infinite;
 }
 
+
+/* Shared keyboard and compact terminal layouts */
+:is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 3px solid #278bd7;
+  outline-offset: 3px;
+}
+.od-login { min-height:100dvh }
+.od-login header h1 { overflow-wrap:anywhere }
+.od-login header>div:first-child>div:last-child>div { flex-wrap:wrap;row-gap:3px }
+.od-login header>div:last-child {flex-shrink:0}
+.od-login header>div:first-child>div:first-child {flex-shrink:0}
+.od-login section>div>div:first-child button {min-height:38px}
+.od-login input { font-size:16px; min-height:44px }
+.od-login button[aria-label$="password"] {width:40px;height:40px;right:2px}
+.od-login .od-pin button:disabled {opacity:.64}
+.od-login footer {flex-wrap:wrap;gap:6px}
+@media(max-width:600px){
+ .od-login header>div:last-child>div {display:none}
+ .od-login header h1 {font-size:15px}
+ .od-login section>div {padding:16px}
+ .od-login header p {display:none}
+ .od-login section>div>div:first-child button {font-size:12px}
+}
+@media(max-height:740px){
+ .od-login>header,.od-login>footer{padding-block:7px}
+ .od-login>section{padding:10px 12px}
+ .od-login>section>div{padding:14px 20px}
+ .od-login .od-login-body>*,.od-login section>div>* {margin-block:0}
+ .od-login .od-login-body,.od-login section>div {display:flex;flex-direction:column;gap:9px}
+ .od-login .od-pin{gap:6px}
+ .od-login .od-pin button{height:clamp(44px,8.4dvh,60px);border-radius:12px}
+}
+@media(max-height:590px){
+ .od-login header>div:first-child>div:first-child{width:32px;height:32px}
+ .od-login .od-login-body,.od-login section>div {gap:6px}
+ .od-login .od-login-body>div:first-child{padding-block:5px}
+ .od-login>section{padding-block:6px}
+ .od-login>section>div{padding-block:10px}
+ .od-login .od-pin button{height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+.super-admin-light .console-title > div { color: #595049 !important; }
+.super-admin-light .console-title .text-white { color: #201b17 !important; }
+/* Order Desk visual system */
+:root {
+  --od-orange:#ff9736;
+  --od-midnight:#091323;
+  --od-shadow:0 2px 4px #13283b05,0 10px 26px -14px #13283b30;
+  --od-ease:cubic-bezier(.2,.75,.28,1);
+}
+:where(h1,h2,h3) { text-wrap:balance }
+:where(input,textarea,select) { accent-color:#ad460b }
+@media screen {
+  .od-login {
+    background:radial-gradient(ellipse at 23% 48%,#50281d55,transparent 47%),
+               radial-gradient(ellipse at 83% 60%,#17386555,transparent 55%),#060d1a;
+  }
+  .od-login>section>div {
+    background:linear-gradient(145deg,#172438,#0b1526);
+    border-color:#ffffff21;
+    box-shadow:0 24px 60px #0005,inset 0 1px #ffffff0a;
+  }
+  .od-login .od-pin button:enabled {background:#22324a;border-color:#384961}
+  .od-login .od-pin button:enabled:hover {background:#304460;border-color:var(--od-orange)}
+  .od-login .od-pin button:enabled:active {background:#935006}
+  .od-login button[aria-pressed=true],.station-nav button[aria-current] {
+    background:linear-gradient(115deg,#ffb64c,var(--od-orange));color:#231506;
+    box-shadow:0 3px 13px #ff8c0026;
+  }
+  .shift-intro {display:none}
+  @media(min-width:960px) {
+    .od-login>section {gap:clamp(60px,9vw,170px)}
+    .shift-intro {display:block;width:360px}
+    .shift-intro svg {width:230px;color:#ffac56;margin:0 0 18px -23px}
+    .shift-intro p {font-size:12px;color:#ffb867;font-weight:750;letter-spacing:.18em;text-transform:uppercase}
+    .shift-intro h2 {font-size:48px;line-height:1.1;letter-spacing:-.055em;font-weight:750;margin:12px 0}
+    .shift-intro span {color:#c3cfdf;font-size:16px}
+  }
+  .od-service .od-panel,.od-service .od-tile,.od-service .od-stats button,
+  .od-desks .desk-panel,.diner-menu .diner-card,.station-board .station-ticket {
+    box-shadow:var(--od-shadow);
+  }
+  .metric-label {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .metric-label i {display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,currentColor 10%,transparent)}
+  :is(.platform-metrics,.od-stats)>:first-child .metric-label i {color:#ffc17b}
+  .od-service .od-stats button:first-child,.platform-metrics .desk-panel:first-child {
+    background:radial-gradient(circle at 95% 5%,#216967,transparent 64%),linear-gradient(115deg,var(--od-midnight),#143c4a);
+  }
+  .station-board .station-ticket {border-inline-start:4px solid var(--accent)}
+  .station-ticket:has(time.urgent) {border-color:#ff927c}
+  .station-nav {box-shadow:0 0 20px #030a1833}
+  .od-desks .pos-tender {border-top:4px solid var(--accent)}
+  .pos-queue button[aria-pressed=true] {box-shadow:inset 4px 0 var(--accent)}
+  .payment-confirmed {background:var(--tint);color:var(--accent);padding:14px;border-radius:12px;font-weight:650}
+  .payment-confirmed i {font-size:20px;vertical-align:middle;margin-right:6px}
+  @media(max-width:480px) {
+    .metric-label i {display:none}
+    input:not([type=checkbox],[type=radio]),textarea,select {font-size:16px}
+  }
+}
+
+@keyframes od-enter {
+  from {opacity:.4;translate:0 8px}
+  to {opacity:1;translate:0 0}
+}
+@keyframes od-pop {
+  0% {scale:.85}
+  65% {scale:1.06}
+  100% {scale:1}
+}
+@keyframes od-lift {
+  40% {translate:0 -14px;rotate:-5deg}
+}
+@keyframes od-ring {
+  from {box-shadow:0 0 0 0 #4cd9ae88}
+  to {box-shadow:0 0 0 8px #4cd9ae00}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  :where(main>section,form,[role=dialog],.od-drawer,.od-service,.od-desks,.od-login-body,
+    .station-ticket,.station-pickup,.payment-confirmed,.shift-intro,.od-stats strong,.platform-metrics strong) {
+    animation:od-enter 200ms var(--od-ease);
+  }
+  .shift-lid {transform-origin:center;animation:od-lift 850ms var(--od-ease)}
+  [data-pin-filled=true],.diner-review>span,.payment-confirmed i,.station-nav button[aria-current] {
+    animation:od-pop 220ms var(--od-ease);
+  }
+  .station-lane[data-stage=ready] .station-ticket {animation:od-ring 550ms ease-out}
+  :where(button,a[href],input,select,textarea,.od-tile,.diner-card,.station-ticket) {
+    transition:background-color 160ms,border-color 160ms,color 160ms,box-shadow 180ms,scale 100ms,translate 180ms;
+  }
+  button:enabled:active {scale:.975}
+  @media(hover:hover) {
+    :is(.od-stats button,.od-tile,.diner-card,.pos-queue button):hover {
+      translate:0 -2px;box-shadow:0 10px 24px -9px #11293c40;
+    }
+  }
+}
+.setup-shell {
+  min-height:100dvh;display:grid;align-content:center;justify-items:center;
+  padding:clamp(12px,3vw,48px);background:radial-gradient(ellipse at top,#24354f,var(--od-midnight));
+  color:#14253d;
+}
+.setup-panel {
+  width:min(100%,480px);background:white;border-radius:24px;padding:clamp(20px,4vw,38px);
+  box-shadow:0 22px 64px #02091455;
+}
+.setup-panel .brand {display:flex;align-items:center;gap:10px;padding:0;margin-bottom:22px;font-weight:750}
+.setup-panel .section-kicker {color:#99410d;letter-spacing:.14em;font-weight:700}
+.setup-panel h1 {font-size:clamp(23px,4vw,29px);font-weight:750;letter-spacing:-.04em;line-height:1.2;margin:6px 0}
+.setup-intro,.setup-panel .login-note {color:#516177;font-size:14px}
+.setup-form {display:grid;grid-template-columns:minmax(0,1fr);margin:8px 0 16px}
+.setup-form label {font-size:14px;font-weight:650;margin:13px 0 5px}
+.setup-form input {height:46px;border:1px solid #bdcad9;background:#f8fafd;border-radius:10px;padding:0 12px}
+.setup-form input::placeholder {color:#596a80}
+.setup-form input:focus {outline:2px solid #bc530c;outline-offset:2px}
+.setup-form .login-button {
+  margin-top:22px;min-height:48px;border-radius:12px;background:var(--od-orange);color:#221308;
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;
+}
+.setup-form .login-button:hover {background:#ffb268}
+.setup-error {color:#ac2131;margin-top:12px}
+.setup-panel .login-note {font-size:12px}
+.setup-shell .login-aside {display:none}
+.table-entry.table-entry {border-radius:24px;overflow:hidden;box-shadow:var(--od-shadow)}
+.table-entry form :is(button,input) {border-radius:12px}
+.table-entry form button:disabled {color:#462908;opacity:.78}
+@media(max-width:380px) {
+  .table-entry.table-entry {padding:18px}
+}
+
+html:has(.od-modal-layer[open]) {overflow:hidden}
+.od-modal-layer {margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100dvh;border:0;background:transparent;color:inherit}
+.od-modal-layer::backdrop {background:transparent}
+.od-modal-layer>div>div:not(.fixed) {max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+.od-modal-layer button[aria-label="Close dialog"] {min-width:40px;min-height:40px}
+@media(max-height:450px){
+ .od-modal-layer>div>div:not(.fixed) {overflow-y:auto}
+ .od-modal-layer>div>div>div.flex-1 {flex:none}
+}

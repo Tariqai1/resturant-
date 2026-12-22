@@ -1,5 +1,6 @@
 "use client";
 
+import { menuImage } from "@/lib/menuImage";
 import React, { useState } from "react";
 import { MenuItem, PortionType } from "./TableTypes";
 import { getFoodEmoji } from "./tableUtils";
@@ -102,7 +103,7 @@ export default function TableDishCard({
 
   return (
     <div
-      className="py-3.5 flex gap-3 items-start border-b last:border-b-0"
+      className="diner-card flex gap-3 items-start"
       style={{ borderColor: "var(--hairline)" }}
     >
       {/* Left: Info */}
@@ -146,7 +147,7 @@ export default function TableDishCard({
             </span>
           ) : (
             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
-              <span>🫑</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
               <span>Medium</span>
             </span>
           )}
@@ -172,7 +173,7 @@ export default function TableDishCard({
                 onClick={() => setActivePortion("half")}
                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
                   activePortion === "half"
-                    ? "bg-amber-600 text-white shadow-2xs"
+                    ? "bg-amber-800 text-white shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
                 }`}
               >
@@ -183,7 +184,7 @@ export default function TableDishCard({
                 onClick={() => setActivePortion("full")}
                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
                   activePortion === "full"
-                    ? "bg-amber-600 text-white shadow-2xs"
+                    ? "bg-amber-800 text-white shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
                 }`}
               >
@@ -213,7 +214,7 @@ export default function TableDishCard({
         >
           {item.photo_url ? (
             <img
-              src={item.photo_url}
+              decoding="async" src={menuImage(item.photo_url)}
               alt={item.name}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               loading="lazy"

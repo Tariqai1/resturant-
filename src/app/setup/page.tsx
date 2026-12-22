@@ -38,13 +38,13 @@ export default function InitialSetupPage() {
         <p className="setup-intro">Set up your restaurant and the first administrator.</p>
         <form className="setup-form" onSubmit={handleSubmit}>
           <label htmlFor="restaurantName">Restaurant name</label>
-          <input id="restaurantName" required value={form.restaurantName} onChange={(event) => setForm({ ...form, restaurantName: event.target.value })} />
+          <input id="restaurantName" autoComplete="organization" required value={form.restaurantName} onChange={(event) => setForm({ ...form, restaurantName: event.target.value })} />
           <label htmlFor="ownerName">Your name</label>
-          <input id="ownerName" required value={form.ownerName} onChange={(event) => setForm({ ...form, ownerName: event.target.value })} />
+          <input id="ownerName" autoComplete="name" required value={form.ownerName} onChange={(event) => setForm({ ...form, ownerName: event.target.value })} />
           <label htmlFor="email">Owner email</label>
           <input id="email" type="email" autoComplete="email" required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
           <label htmlFor="password">Password</label>
-          <input id="password" type="password" minLength={8} autoComplete="new-password" required value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+          <input id="password" placeholder="At least 8 characters" type="password" minLength={8} autoComplete="new-password" required value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
           {message && <p className="setup-error" role="alert">{message}</p>}
           <button className="login-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Creating account..." : "Create owner account"}<span>→</span></button>
         </form>

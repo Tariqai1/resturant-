@@ -15,7 +15,7 @@ interface TableCompactStatusProps {
 const STEPS = [
   { key: "placed", label: "Received", icon: "fa-check" },
   { key: "preparing", label: "Cooking", icon: "fa-fire" },
-  { key: "served", label: "Ready", icon: "fa-utensils" },
+  { key: "served", label: "Served", icon: "fa-utensils" },
 ] as const;
 
 function getActiveIndex(stage: OrderStage, pending: boolean): number {
@@ -36,7 +36,7 @@ export default function TableCompactStatus({
   if (!activeOrder || !activeOrder.order_items?.length) return null;
 
   const activeIdx = getActiveIndex(activeStage, isApprovalPending);
-  const itemCount = activeOrder.order_items.length;
+  const itemCount = activeOrder.order_items.reduce((n,item)=>n+item.qty,0);
   const total = activeOrder.order_items.reduce(
     (s, it) => s + Number(it.unit_price) * Number(it.qty),
     0
@@ -79,14 +79,14 @@ export default function TableCompactStatus({
                         ? "bg-emerald-500 text-white"
                         : active
                         ? "bg-amber-500 text-white shadow-md"
-                        : "bg-stone-200 text-stone-400"
+                        : "bg-stone-200 text-stone-600"
                     } ${active && activeStage === "preparing" ? "animate-pulse" : ""}`}
                   >
-                    <i className={`fa-solid ${done ? "fa-check" : step.icon}`} />
+                    {done?"✓":i+1}
                   </div>
                   <span
                     className={`text-[10px] font-semibold ${
-                      done || active ? "text-stone-800" : "text-stone-400"
+                      done || active ? "text-stone-800" : "text-stone-600"
                     }`}
                   >
                     {step.label}
@@ -112,14 +112,14 @@ export default function TableCompactStatus({
             {statusText}
           </span>
           <span className="text-[11px] font-bold" style={{ color: "var(--ink)" }}>
-            {itemCount} items · ₹{total}
+            {itemCount} {itemCount===1?"item":"items"} · ₹{total}
           </span>
         </div>
 
         {/* Expand hint */}
         <div className="flex justify-center mt-1.5">
           <i
-            className={`fa-solid fa-chevron-down text-[8px] text-stone-400 transition-transform ${
+            className={`fa-solid fa-chevron-down text-[8px] text-stone-600 transition-transform ${
               expanded ? "rotate-180" : ""
             }`}
           />

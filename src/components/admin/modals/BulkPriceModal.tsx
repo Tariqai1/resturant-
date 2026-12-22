@@ -1,4 +1,5 @@
 "use client";
+import ModalLayer from "../ui/ModalLayer";
 
 import React, { useState, useMemo } from "react";
 import AdminButton from "../ui/AdminButton";
@@ -144,6 +145,7 @@ export default function BulkPriceModal({
   };
 
   return (
+    <ModalLayer label="Bulk price adjustment" busy={isApplying} onClose={onClose}>
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150">
       <div className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
@@ -163,7 +165,7 @@ export default function BulkPriceModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose} disabled={isApplying} aria-label="Close dialog"
             className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:bg-slate-100 flex items-center justify-center text-xs font-bold cursor-pointer shrink-0 active:scale-95"
           >
             ✕
@@ -423,5 +425,6 @@ export default function BulkPriceModal({
         </div>
       </div>
     </div>
+    </ModalLayer>
   );
 }

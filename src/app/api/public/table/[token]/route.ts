@@ -19,114 +19,72 @@ export async function GET(
 
     const admin = createAdminClient();
 
-    // 1. Fetch table by QR token
-    const { data: table, error: tableError } = await admin
-      .from("restaurant_tables")
-      .select("id, restaurant_id, table_number, status, qr_token, qr_token_expires_at, qr_token_revoked_at")
-      .eq("qr_token", token)
+    // Embed only the active order on polls. A full scan also loads this restaurant's catalog.
+    const orderFields = "id,status,opened_at,table_session_id,order_items(id,menu_item_id,customer_name,qty,unit_price,notes,item_status,created_at,menu_items(name,is_veg))";
+    const tableFields = `id,restaurant_id,table_number,status,qr_token_expires_at,qr_token_revoked_at,orders!table_id(${orderFields})` as const;
+    const fullFields = `${tableFields},restaurants!restaurant_id(id,name,gstin,menu_categories(id,name,sort_order),menu_items(id,category_id,name,description,price,is_veg,is_available,is_bestseller,photo_url))` as const;
+    const requestTable = isStatusOnly
+      ? admin.from("restaurant_tables").select(tableFields)
+      : admin.from("restaurant_tables").select(fullFields)
+          .order("sort_order",{referencedTable:"restaurants.menu_categories"})
+          .order("name",{referencedTable:"restaurants.menu_items"});
+    const {data:table,error:tableError}=await requestTable
+      .eq("qr_token",token)
+      .is("qr_token_revoked_at",null)
+      .eq("orders.status","open")
+      .order("opened_at",{referencedTable:"orders",ascending:false})
+      .limit(1,{referencedTable:"orders"})
       .maybeSingle();
-
+    if (tableError) return NextResponse.json({message:"Unable to load table"},{status:503});
     if (
-      tableError ||
       !table ||
       table.qr_token_revoked_at ||
       (table.qr_token_expires_at && new Date(table.qr_token_expires_at).getTime() <= Date.now())
     ) {
       return NextResponse.json({ message: "Invalid or expired table QR code" }, { status: 404 });
     }
+    let openOrder: (typeof table.orders)[number] | null = table.orders?.[0] ?? null;
+    let joinedNotice: string | null = null;
 
-    // Helper for active open order query
-    const orderQuery = admin
-      .from("orders")
-      .select(`
-        id,
-        status,
-        opened_at,
-        table_session_id,
-        order_items (
-          id,
-          menu_item_id,
-          customer_name,
-          qty,
-          unit_price,
-          notes,
-          item_status,
-          created_at,
-          menu_items (name, is_veg)
-        )
-      `)
-      .eq("table_id", table.id)
-      .eq("status", "open")
-      .order("opened_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    if (openOrder?.table_session_id?.startsWith("merged_into:")) {
+      const masterTableNum = openOrder.table_session_id.replace("merged_into:", "").trim();
+      joinedNotice = `Table ${table.table_number} is joined with Table ${masterTableNum}. Items will join the combined group bill.`;
 
-    // If this is an interval status poll, only query order & table status (saves ~98% payload)
-    if (isStatusOnly) {
-      const { data: openOrderData } = await orderQuery;
-      let openOrder = openOrderData;
-      let joinedNotice: string | null = null;
+      const { data: masterTable } = await admin
+        .from("restaurant_tables")
+        .select("id")
+        .eq("restaurant_id", table.restaurant_id)
+        .eq("table_number", masterTableNum)
+        .maybeSingle();
 
-      if (openOrder?.table_session_id?.startsWith("merged_into:")) {
-        const masterTableNum = openOrder.table_session_id.replace("merged_into:", "").trim();
-        joinedNotice = `Table ${table.table_number} is joined with Table ${masterTableNum}. Items will join the combined group bill.`;
-
-        const { data: masterTable } = await admin
-          .from("restaurant_tables")
-          .select("id")
-          .eq("restaurant_id", table.restaurant_id)
-          .eq("table_number", masterTableNum)
-          .maybeSingle();
-
-        if (masterTable) {
-          const { data: masterOrder } = await admin
-            .from("orders")
-            .select(`
-              id,
-              status,
-              opened_at,
-              table_session_id,
-              order_items (
-                id,
-                menu_item_id,
-                customer_name,
-                qty,
-                unit_price,
-                notes,
-                item_status,
-                created_at,
-                menu_items (name, is_veg)
-              )
-            `)
-            .eq("table_id", masterTable.id)
-            .eq("status", "open")
-            .order("opened_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (masterOrder) {
-            openOrder = masterOrder;
-          }
-        }
-      } else if (openOrder?.table_session_id?.startsWith("joined:")) {
-        const otherTables = openOrder.table_session_id
-          .replace("joined:", "")
-          .split(",")
-          .map((s: string) => s.trim())
-          .filter((t: string) => t !== table.table_number);
-        if (otherTables.length > 0) {
-          joinedNotice = `Joined with Table ${otherTables.join(", ")} (Group Table)`;
+      if (masterTable) {
+        const {data:masterOrder}=await admin.from("orders").select(orderFields)
+          .eq("table_id",masterTable.id).eq("restaurant_id",table.restaurant_id)
+          .eq("status","open").order("opened_at",{ascending:false}).limit(1).maybeSingle();
+        if (masterOrder) {
+          openOrder = masterOrder;
         }
       }
-
-      let validOpenOrder = openOrder;
-      if (openOrder && openOrder.opened_at) {
-        const ageHours = (Date.now() - new Date(openOrder.opened_at).getTime()) / (1000 * 60 * 60);
-        if (ageHours > 48 || table.status === "empty") {
-          validOpenOrder = null;
-        }
+    } else if (openOrder?.table_session_id?.startsWith("joined:")) {
+      const otherTables = openOrder.table_session_id
+        .replace("joined:", "")
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter((t: string) => t !== table.table_number);
+      if (otherTables.length > 0) {
+        joinedNotice = `Joined with Table ${otherTables.join(", ")} (Group Table)`;
       }
+    }
 
+    let validOpenOrder: (typeof table.orders)[number] | null = openOrder;
+    if (openOrder && openOrder.opened_at) {
+      const ageHours = (Date.now() - new Date(openOrder.opened_at).getTime()) / (1000 * 60 * 60);
+      if (ageHours > 48 || table.status === "empty") {
+        validOpenOrder = null;
+      }
+    }
+
+    if(isStatusOnly){
       const prepEstimate = validOpenOrder ? getOrderPrepTime(validOpenOrder.id) : null;
 
       return NextResponse.json({
@@ -143,93 +101,10 @@ export async function GET(
       });
     }
 
-    // Full Initial Load: Execute parallel queries using Promise.all to eliminate sequential waterfall
-    const [restaurantRes, categoriesRes, itemsRes, openOrderRes] = await Promise.all([
-      admin
-        .from("restaurants")
-        .select("id, name, gstin")
-        .eq("id", table.restaurant_id)
-        .maybeSingle(),
-      admin
-        .from("menu_categories")
-        .select("id, name, sort_order")
-        .eq("restaurant_id", table.restaurant_id)
-        .order("sort_order", { ascending: true }),
-      admin
-        .from("menu_items")
-        .select("id, category_id, name, description, price, is_veg, is_available, is_bestseller, photo_url")
-        .eq("restaurant_id", table.restaurant_id)
-        .order("name", { ascending: true }),
-      orderQuery,
-    ]);
-
-    const restaurant = restaurantRes.data;
-    const categories = categoriesRes.data || [];
-    const items = itemsRes.data || [];
-    let openOrder = openOrderRes.data;
-
-    let joinedNotice: string | null = null;
-    if (openOrder?.table_session_id?.startsWith("merged_into:")) {
-      const masterTableNum = openOrder.table_session_id.replace("merged_into:", "").trim();
-      joinedNotice = `Table ${table.table_number} is joined with Table ${masterTableNum}. Items will join the combined group bill.`;
-
-      const { data: masterTable } = await admin
-        .from("restaurant_tables")
-        .select("id")
-        .eq("restaurant_id", table.restaurant_id)
-        .eq("table_number", masterTableNum)
-        .maybeSingle();
-
-      if (masterTable) {
-        const { data: masterOrder } = await admin
-          .from("orders")
-          .select(`
-            id,
-            status,
-            opened_at,
-            table_session_id,
-            order_items (
-              id,
-              menu_item_id,
-              customer_name,
-              qty,
-              unit_price,
-              notes,
-              item_status,
-              created_at,
-              menu_items (name, is_veg)
-            )
-          `)
-          .eq("table_id", masterTable.id)
-          .eq("status", "open")
-          .order("opened_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (masterOrder) {
-          openOrder = masterOrder;
-        }
-      }
-    } else if (openOrder?.table_session_id?.startsWith("joined:")) {
-      const otherTables = openOrder.table_session_id
-        .replace("joined:", "")
-        .split(",")
-        .map((s: string) => s.trim())
-        .filter((t: string) => t !== table.table_number);
-      if (otherTables.length > 0) {
-        joinedNotice = `Joined with Table ${otherTables.join(", ")} (Group Table)`;
-      }
-    }
-
-    // If an open order was created over 12 hours ago, treat table as fresh
-    let validOpenOrder = openOrder;
-    if (openOrder && openOrder.opened_at) {
-      const ageHours = (Date.now() - new Date(openOrder.opened_at).getTime()) / (1000 * 60 * 60);
-      if (ageHours > 48 || table.status === "empty") {
-        validOpenOrder = null;
-      }
-    }
-
+    const linked = "restaurants" in table ? table.restaurants : null;
+    const restaurant = Array.isArray(linked) ? linked[0] : linked;
+    const categories = restaurant?.menu_categories ?? [];
+    const items = restaurant?.menu_items ?? [];
     let theme = getRestaurantTheme(table.restaurant_id);
     let branding = getRestaurantBranding(table.restaurant_id);
     let features = getRestaurantFeatures(table.restaurant_id);

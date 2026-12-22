@@ -99,13 +99,13 @@ export default function SuperAdminLoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <label htmlFor="login-email" className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
                 <span>Master Email</span>
-                <span className="text-[10px] text-slate-500">Platform Root</span>
+                <span className="text-[10px] text-slate-400">Platform Root</span>
               </label>
               <div className="relative">
-                <i className="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-500" />
-                <input
+                <i className="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+                <input id="login-email" autoComplete="username"
                   type="email"
                   required
                   value={email}
@@ -117,13 +117,13 @@ export default function SuperAdminLoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <label htmlFor="login-password" className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
                 <span>Master Password</span>
-                <span className="text-[10px] text-slate-500">Supabase Auth</span>
+                <span className="text-[10px] text-slate-400">Supabase Auth</span>
               </label>
               <div className="relative">
-                <i className="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-500" />
-                <input
+                <i className="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+                <input id="login-password" autoComplete="current-password"
                   type="password"
                   required
                   value={password}
@@ -154,7 +154,7 @@ export default function SuperAdminLoginPage() {
           </form>
 
           {/* Security notice */}
-          <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+          <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
               <i className="fa-solid fa-lock text-[10px] text-amber-500" />
               Encrypted TLS Session
@@ -170,7 +170,7 @@ export default function SuperAdminLoginPage() {
         </div>
 
         {/* Footer info */}
-        <p className="text-center text-[10px] font-mono text-slate-500 mt-6">
+        <p className="text-center text-[10px] font-mono text-slate-400 mt-6">
           Order Desk Platform Engine · Unauthorized access attempts are monitored and recorded.
         </p>
       </div>

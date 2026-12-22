@@ -1,3 +1,4 @@
+import { readFetch, authUnavailable, unavailable } from "@/lib/supabase/resilience";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSuperAdminEmails } from "@/lib/auth/super-admin";
@@ -92,6 +93,7 @@ export async function proxy(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
+        global: { fetch: readFetch },
         cookies: {
           getAll() {
             return request.cookies.getAll();
@@ -107,18 +109,15 @@ export async function proxy(request: NextRequest) {
       }
     );
 
-    const userRes = await Promise.race([
-      supabase.auth.getUser(),
-      new Promise<{ data: { user: null }; error: Error }>((_, reject) =>
-        setTimeout(() => reject(new Error("Auth timeout")), 3500)
-      ),
-    ]);
+    const userRes = await supabase.auth.getUser();
+    if (authUnavailable(userRes.error)) return unavailable();
     user = userRes.data.user;
   } catch {
-    user = null;
+    return unavailable();
   }
 
-  const isSuperAdmin = await isAuthorizedSuperAdmin(user);
+  const isSuperAdmin = (isSuperAdminRoute || pathname.startsWith("/staff"))
+    && await isAuthorizedSuperAdmin(user);
 
   if (!user) {
     if (isLoginPage || isSuperAdminLoginPage) {

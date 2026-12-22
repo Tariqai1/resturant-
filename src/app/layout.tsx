@@ -1,3 +1,4 @@
+import Appearance from "../components/Appearance";
 
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -5,8 +6,6 @@ import "./globals.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
 };
 
@@ -29,11 +28,10 @@ export default function RootLayout({
       <head>
         <link
           rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
-          crossOrigin="anonymous"
+          href="/icons/css/all.min.css"
         />
       </head>
-      <body className="antialiased min-h-screen w-full overflow-x-hidden">{children}</body>
+      <body className="antialiased min-h-screen w-full overflow-x-hidden"><Appearance/>{children}</body>
     </html>
   );
 }

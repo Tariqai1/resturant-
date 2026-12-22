@@ -8,6 +8,7 @@ interface TableOfferPopupModalProps {
   offerConfig: RestaurantOfferConfig | null | undefined;
   restaurantName: string;
   tableNumber: string;
+  ordering?: boolean;
   onClaimOffer?: () => void;
 }
 
@@ -15,12 +16,13 @@ export default function TableOfferPopupModal({
   offerConfig,
   restaurantName,
   tableNumber,
+  ordering,
   onClaimOffer,
 }: TableOfferPopupModalProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    if (!offerConfig || !offerConfig.active || offerConfig.showOnTableScan === false) {
+    if (ordering || !offerConfig || !offerConfig.active || offerConfig.showOnTableScan === false) {
       return;
     }
 
@@ -36,9 +38,9 @@ export default function TableOfferPopupModal({
         return () => clearTimeout(timer);
       }
     } catch {}
-  }, [offerConfig, tableNumber]);
+  }, [offerConfig, tableNumber, ordering]);
 
-  if (!isOpen || !offerConfig) return null;
+  if (ordering || !isOpen || !offerConfig) return null;
 
   const handleDismiss = () => {
     try {
@@ -71,7 +73,7 @@ export default function TableOfferPopupModal({
         {/* Close Button */}
         <button
           type="button"
-          onClick={handleDismiss}
+          aria-label="Dismiss offer" onClick={handleDismiss}
           className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
           title="Close Offer"
         >

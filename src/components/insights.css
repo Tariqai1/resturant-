@@ -1,0 +1,36 @@
+.od-insights {padding:18px;background:var(--od-card,var(--paper,#fff));border:1px solid var(--edge);border-radius:18px;box-shadow:var(--od-shadow);min-width:0;color:var(--ink)}
+.od-insights header,.od-insights footer,.od-insights header div {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.od-insights header div {border:1px solid var(--edge);border-radius:12px;padding:3px;gap:2px}
+.od-insights.od-insights header button {font-size:13px;padding:6px 10px;border-radius:9px;border:none;color:inherit;background:transparent;min-height:36px}
+.od-insights header button[aria-pressed=true] {background:#086653;color:white}
+.od-insights small,.od-insights footer,.od-insights p {display:block;color:var(--muted);font-size:13px;margin-top:8px}
+.od-insights footer {display:flex}
+.od-insights output {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-block:12px;font-size:14px}
+.od-insights strong {font-size:21px}
+.insight-bars {height:112px;display:flex;background:repeating-linear-gradient(to top,var(--edge) 0 1px,transparent 1px 28px)}
+.od-insights :is(.insight-bars,.insight-ranks) button {padding:0;min-width:0;border:0;background:transparent;color:inherit;display:flex;align-items:end;justify-content:center;flex:1;cursor:pointer}
+.od-insights button i {display:block;min-width:2px;border-radius:6px;background:linear-gradient(#159d8b,#08786f);transform-origin:bottom}
+.insight-bars i {width:min(65%,52px)}
+.od-insights button:is(:hover,[aria-pressed=true]) i {background:#de7126}
+.od-insights .insight-ranks button {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 36% minmax(0,1fr);gap:10px;width:100%;text-align:left;overflow-wrap:anywhere}
+.insight-ranks i {height:12px}
+.insight-ranks b {text-align:right}
+@media(prefers-reduced-motion:no-preference){
+ .insight-bars i {animation:od-grow .32s ease-out}
+ @keyframes od-grow {from {scale:1 0}}
+}
+@media(max-width:460px){.od-insights {padding:12px}.od-insights header button {padding-inline:7px;font-size:12px}}
+
+.super-admin-dark .od-insights {background:var(--paper)}
+.od-insights .insight-ranks button {min-height:40px}
+
+.od-insights output span {color:var(--muted);font-size:13px}
+.od-insights details {margin-top:10px;font-size:13px}
+.od-insights summary {cursor:pointer;min-height:36px;line-height:36px;font-weight:650}
+.od-insights table {width:100%;text-align:left;table-layout:fixed;overflow-wrap:anywhere}
+.od-insights tr>:last-child {text-align:right}
+.od-insights td {padding-block:6px;border-top:1px solid var(--edge)}
+@media(prefers-reduced-motion:no-preference){
+  .od-insights [aria-busy=true]::after {content:"";display:block;margin-top:12px;height:84px;border-radius:10px;background:linear-gradient(100deg,var(--edge),transparent,var(--edge));background-size:200% 100%;animation:od-loading 1.4s linear infinite}
+  @keyframes od-loading {to {background-position:200% 0}}
+}

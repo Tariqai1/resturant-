@@ -1,3 +1,4 @@
+import { readFetch } from "./resilience";
 import { createClient } from "@supabase/supabase-js";
 
 export function createAdminClient() {
@@ -10,6 +11,8 @@ export function createAdminClient() {
   }
 
   return createClient(supabaseUrl, secretKey, {
+    global: { fetch: readFetch },
+    db: { retry: false },
     auth: {
       autoRefreshToken: false,
       persistSession: false,

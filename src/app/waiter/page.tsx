@@ -1,4 +1,7 @@
 "use client";
+import { useRestaurantLive } from "@/lib/useRestaurantLive";
+import {FloorNav,PickupQueue,StationIcon} from "@/components/ServiceStations";
+import {Checkout,CleaningQueue} from "@/components/ServiceCheckout";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Link from "next/link";
@@ -25,6 +28,7 @@ import {
 
 interface TableRecord {
   id: string;
+  cleaning_order_id?:string|null;
   table_number: string;
   status: "available" | "occupied" | "billed" | "empty";
   qr_token?: string;
@@ -194,7 +198,6 @@ export default function WaiterPortalPage() {
 
   // Bill Summary Modal State
   const [viewingBillOrder, setViewingBillOrder] = useState<OpenOrderRecord | null>(null);
-  const [isSettling, setIsSettling] = useState(false);
 
   // Shift & Join Table Modal State
   const [transferModal, setTransferModal] = useState<{
@@ -281,6 +284,7 @@ export default function WaiterPortalPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Failed to load floor data");
 
+        setLiveId(data.restaurant?.id || "");
         if (data.restaurant?.name) setRestaurantName(data.restaurant.name);
         if (data.user) setStaffUser(data.user);
 
@@ -339,25 +343,12 @@ export default function WaiterPortalPage() {
   );
 
   // Initial Boot & Recurring 4.5s Polling Loop
+  const [liveId, setLiveId] = useState("");
+  useRestaurantLive(liveId, () => fetchDashboardData(false), 8000, fetchMenuCatalog);
   useEffect(() => {
     fetchDashboardData(true);
     fetchMenuCatalog();
 
-    const interval = setInterval(() => {
-      fetchDashboardData(false);
-    }, 8000);
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        fetchDashboardData(false);
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
   }, [fetchDashboardData, fetchMenuCatalog]);
 
   // Network Online/Offline Listeners
@@ -515,41 +506,6 @@ export default function WaiterPortalPage() {
   // ─────────────────────────────────────────────────────────────
   // SETTLE BILL & FREE TABLE (Cash or UPI)
   // ─────────────────────────────────────────────────────────────
-  const handleSettleAndFreeTable = async (
-    orderId: string,
-    tableNumber: string,
-    mode: "cash" | "upi" = "cash"
-  ) => {
-    setIsSettling(true);
-    try {
-      const res = await fetch("/api/bills/settle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderId,
-          tableNumber,
-          paymentMode: mode,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to settle table");
-
-      setViewingBillOrder(null);
-      await fetchDashboardData(true);
-      if (typeof window !== "undefined" && navigator.vibrate) {
-        navigator.vibrate([20, 30, 20]);
-      }
-    } catch (err: any) {
-      alert(err.message || "Failed to settle and free table");
-    } finally {
-      setIsSettling(false);
-    }
-  };
-
-  // ─────────────────────────────────────────────────────────────
-  // SETTLE DIRECT ONLINE ORDER (Delivery / Pickup)
-  // ─────────────────────────────────────────────────────────────
   const handleSettleOnlineOrder = async (
     order: OnlineOrderTicket,
     mode: "cash" | "upi" = "cash"
@@ -705,26 +661,29 @@ export default function WaiterPortalPage() {
   // ─────────────────────────────────────────────────────────────
   // PUNCH QUICK ORDER ON EMPTY TABLE
   // ─────────────────────────────────────────────────────────────
-  const handlePunchQuickOrder = async (table: TableRecord) => {
+  const [punch,chooseTable]=useState<TableRecord|null>(null);
+  const [sending,send]=useState(false);
+  const handlePunchQuickOrder = async (table: TableRecord,form:FormData) => {
     if (menuItems.length === 0) {
       alert("Loading menu, please wait a moment...");
       return;
     }
 
     // Pick top available item or prompt waiter
-    const firstItem = menuItems.find((i) => i.is_available);
+    const firstItem = menuItems.find((i) => i.is_available && i.id===form.get("dish"));
     if (!firstItem) {
       alert("No available menu items found.");
       return;
     }
 
     try {
+      send(true);
       const res = await fetch("/api/orders/quick", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tableNumber: table.table_number,
-          items: [{ menuItemId: firstItem.id, qty: 1 }],
+          items: [{ menuItemId: firstItem.id, qty: Number(form.get("qty")), notes:form.get("notes") }],
           customerName: "Floor Guest",
         }),
       });
@@ -732,7 +691,7 @@ export default function WaiterPortalPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to start order");
 
-      // Open edit modal directly for this newly created order
+      chooseTable(null);
       if (data.orderId) {
         setEditingOrder({
           orderId: data.orderId,
@@ -742,7 +701,7 @@ export default function WaiterPortalPage() {
       fetchDashboardData(false);
     } catch (err: any) {
       alert(err.message || "Could not start table order");
-    }
+    } finally {send(false)}
   };
 
   // ─────────────────────────────────────────────────────────────
@@ -791,6 +750,16 @@ export default function WaiterPortalPage() {
   // DERIVED DATA: TABLE MAPPINGS & FILTERS
   // ─────────────────────────────────────────────────────────────
   // Map table_id or table_number to open order
+  const readyDishes = openOrders.flatMap(order => (order.order_items || [])
+    .filter(item => item.item_status === "ready")
+    .map(item => ({item, table:order.restaurant_tables?.table_number})));
+  async function confirmServed(itemId:string) {
+    try {
+      const response = await fetch("/api/kitchen",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemId,nextStatus:"served"})});
+      if (!response.ok) throw new Error();
+    } catch { window.alert("Could not confirm serving. Check the table and retry."); }
+    await fetchDashboardData(false);
+  }
   const tableOrderMap = useMemo(() => {
     const map = new Map<string, OpenOrderRecord>();
     for (const ord of openOrders) {
@@ -819,7 +788,7 @@ export default function WaiterPortalPage() {
   // Filtered Tables
   const filteredTables = useMemo(() => {
     return tables.filter((t) => {
-      if (!isPhysicalTable(t.table_number)) return false;
+      if (t.cleaning_order_id || !isPhysicalTable(t.table_number)) return false;
       const ord = tableOrderMap.get(t.id) || tableOrderMap.get(t.table_number);
       const isOccupied = Boolean(ord) || t.status === "occupied";
       const isCalling = callingTableNumbers.has(t.table_number.trim().toUpperCase());
@@ -845,23 +814,23 @@ export default function WaiterPortalPage() {
   }, [tables, tableOrderMap, callingTableNumbers, floorFilter, searchQuery]);
 
   // Metrics
-  const physicalTables = useMemo(() => tables.filter((t) => isPhysicalTable(t.table_number)), [tables]);
+  const physicalTables = useMemo(() => tables.filter((t) => !t.cleaning_order_id && isPhysicalTable(t.table_number)), [tables]);
   const occupiedCount = physicalTables.filter(
-    (t) => Boolean(tableOrderMap.get(t.id)) || t.status === "occupied"
+    (t) => Boolean(tableOrderMap.get(t.id)||tableOrderMap.get(t.table_number)) || t.status === "occupied"
   ).length;
   const callsCount = waiterCalls.length;
   const approvalsCount = pendingApprovals.length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black w-full max-w-full overflow-x-hidden">
+    <div className="waiter-station min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black w-full max-w-full overflow-x-hidden">
       {/* ─────────────────────────────────────────────────────────────
           1. TOP NAVIGATION & IDENTITY BAR
          ───────────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-3.5 sm:px-5 py-2.5 flex items-center justify-between shadow-md">
         {/* Left: Identity */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black text-base shadow-sm shrink-0">
-            🛎️
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-300 to-teal-400 flex items-center justify-center text-slate-950 font-black text-base shadow-sm shrink-0">
+            <StationIcon name="bell"/>
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -908,11 +877,7 @@ export default function WaiterPortalPage() {
               }`}
               title="Shift Audio Chimes"
             >
-              <i
-                className={`fa-solid ${
-                  soundMutedState ? "fa-bell-slash text-amber-400" : "fa-bell text-emerald-400"
-                } text-xs`}
-              />
+              <StationIcon name={soundMutedState?"muted":"bell"}/>
               <span className="hidden sm:inline text-[11px]">
                 {soundMutedState
                   ? snoozeMins > 0
@@ -998,7 +963,7 @@ export default function WaiterPortalPage() {
             className="w-9 h-9 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition-colors cursor-pointer"
             title="Refresh Floor Sync"
           >
-            <i className="fa-solid fa-rotate text-xs" />
+            <StationIcon name="refresh"/>
           </button>
 
           {/* Quick Lock / Switch Staff */}
@@ -1008,7 +973,7 @@ export default function WaiterPortalPage() {
             className="h-9 px-3 rounded-xl border border-amber-500/40 bg-amber-950/30 hover:bg-amber-900/50 hover:border-amber-400 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs"
             title="Lock screen or switch waiter"
           >
-            <i className="fa-solid fa-lock text-[11px]" />
+            <StationIcon name="lock"/>
             <span className="hidden sm:inline">Switch / Lock</span>
           </button>
         </div>
@@ -1079,136 +1044,40 @@ export default function WaiterPortalPage() {
       {/* ─────────────────────────────────────────────────────────────
           3. SEGMENTED TAB SELECTOR (Floor | Online | Approvals | Calls)
          ───────────────────────────────────────────────────────────── */}
-      <div className="bg-slate-900/95 backdrop-blur-sm border-b border-slate-800/90 px-2 sm:px-5 py-2">
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-2 max-w-2xl mx-auto">
-          {/* Tab 1: Floor Tables */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("floor")}
-            className={`py-2 px-1 sm:px-2.5 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === "floor"
-                ? "bg-amber-500 text-slate-950 shadow-md font-black"
-                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-750"
-            }`}
-          >
-            <span>🪑 Floor</span>
-            <span
-              className={`text-[9px] sm:text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-                activeTab === "floor"
-                  ? "bg-slate-950/25 text-slate-950 font-bold"
-                  : "bg-slate-700/80 text-slate-300 font-medium"
-              }`}
-            >
-              {occupiedCount}/{physicalTables.length}
-            </span>
-          </button>
-
-          {/* Tab 2: Dedicated Online Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("online")}
-            className={`py-2 px-1 sm:px-2.5 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer relative ${
-              activeTab === "online"
-                ? "bg-emerald-500 text-slate-950 shadow-md font-black"
-                : onlineOrders.active.length > 0
-                ? "bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-emerald-500/40"
-                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-750"
-            }`}
-          >
-            <span>🛵 Online</span>
-            {onlineOrders.active.length > 0 ? (
-              <span
-                className={`text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                  activeTab === "online"
-                    ? "bg-slate-950/25 text-slate-950"
-                    : "bg-emerald-400 text-slate-950 animate-pulse"
-                }`}
-              >
-                {onlineOrders.active.length}
-              </span>
-            ) : (
-              <span className="text-[9px] sm:text-[10px] text-slate-500 font-mono">
-                {onlineOrders.completed.length}
-              </span>
-            )}
-          </button>
-
-          {/* Tab 3: Approvals Queue */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("approvals")}
-            className={`py-2 px-1 sm:px-2.5 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer relative ${
-              activeTab === "approvals"
-                ? "bg-amber-500 text-slate-950 shadow-md font-black"
-                : approvalsCount > 0
-                ? "bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-amber-500/40"
-                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-750"
-            }`}
-          >
-            <span>⚡ Approvals</span>
-            {approvalsCount > 0 ? (
-              <span
-                className={`text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                  activeTab === "approvals"
-                    ? "bg-slate-950 text-amber-300"
-                    : "bg-amber-400 text-slate-950 animate-bounce"
-                }`}
-              >
-                {approvalsCount}
-              </span>
-            ) : (
-              <span className="text-[9px] sm:text-[10px] text-slate-500 font-mono">0</span>
-            )}
-          </button>
-
-          {/* Tab 4: Waiter Calls */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("calls")}
-            className={`py-2 px-1 sm:px-2.5 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer relative ${
-              activeTab === "calls"
-                ? "bg-rose-500 text-white shadow-md font-black"
-                : callsCount > 0
-                ? "bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-rose-500/40"
-                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-750"
-            }`}
-          >
-            <span>🔔 Buzzers</span>
-            {callsCount > 0 ? (
-              <span
-                className={`text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                  activeTab === "calls"
-                    ? "bg-white/20 text-white"
-                    : "bg-rose-500 text-white animate-pulse"
-                }`}
-              >
-                {callsCount}
-              </span>
-            ) : (
-              <span className="text-[9px] sm:text-[10px] text-slate-500 font-mono">0</span>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          4. MAIN VIEW CONTENT (Based on activeTab)
-         ───────────────────────────────────────────────────────────── */}
+      <FloorNav active={activeTab} change={setActiveTab} counts={{floor:physicalTables.length,online:onlineOrders.active.length,approvals:approvalsCount,calls:callsCount}}/>
       <main className="flex-1 p-3.5 sm:p-5 max-w-5xl mx-auto w-full">
+        {punch&&<div className="fixed inset-0 z-[100] grid place-items-center bg-black/70">
+          <form className="w-80 rounded-xl bg-slate-900 p-5 space-y-4" onSubmit={e=>{e.preventDefault();void handlePunchQuickOrder(punch,new FormData(e.currentTarget))}}>
+            <h2>Table {punch.table_number} · New order</h2>
+            <select required name="dish" aria-label="Dish" defaultValue="" className="w-full p-2 bg-slate-800">
+              <option value="" disabled>Select dish</option>
+              {menuItems.filter(i=>i.is_available).map(i=><option key={i.id} value={i.id}>{i.name} · ₹{i.price}</option>)}
+            </select>
+            <label>Quantity <input className="w-16 border" name="qty" type="number" required min={1} max={30} defaultValue={1}/></label>
+            <input name="notes" maxLength={200} className="p-2 border rounded-lg" placeholder="Kitchen notes"/>
+            <button type="button" disabled={sending} onClick={()=>chooseTable(null)}>Cancel</button>
+            <button disabled={sending} className="ml-4 rounded-lg bg-emerald-700 p-2">Send to kitchen</button>
+          </form></div>}
+        <PickupQueue dishes={readyDishes} serve={confirmServed}/>
+        <CleaningQueue refresh={()=>void fetchDashboardData(true)}/>
         {/* ═══════════════════════════════════════════════════════════
             TAB A: FLOOR TABLES
            ═══════════════════════════════════════════════════════════ */}
         {activeTab === "floor" && (
           <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-bold tracking-tight">Dining floor</h2>
+              <span className="text-sm text-slate-300">{occupiedCount} seated · {physicalTables.length-occupiedCount} available</span>
+            </div>
             {/* Filter Chips & Search Bar */}
             <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
               {/* Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
                 {[
-                  { key: "all", label: `All (${tables.length})` },
+                  { key: "all", label: `All (${physicalTables.length})` },
                   { key: "occupied", label: `Occupied (${occupiedCount})` },
                   { key: "calling", label: `Calling (${callsCount})` },
-                  { key: "empty", label: `Empty (${tables.length - occupiedCount})` },
+                  { key: "empty", label: `Available (${physicalTables.length - occupiedCount})` },
                 ].map((f) => (
                   <button
                     key={f.key}
@@ -1429,7 +1298,7 @@ export default function WaiterPortalPage() {
                               className="h-9 w-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold text-xs border border-slate-700/80 transition-colors cursor-pointer flex items-center justify-center shrink-0 active:scale-95"
                               title="Shift Table (Move party to another table)"
                             >
-                              <i className="fa-solid fa-arrow-right-arrow-left text-xs" />
+                              <StationIcon name="move"/>
                             </button>
 
                             {/* Join Table */}
@@ -1446,15 +1315,15 @@ export default function WaiterPortalPage() {
                               className="h-9 w-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-400 font-bold text-xs border border-slate-700/80 transition-colors cursor-pointer flex items-center justify-center shrink-0 active:scale-95"
                               title="Join Table (Merge for group dining)"
                             >
-                              <i className="fa-solid fa-link text-xs" />
+                              <StationIcon name="join"/>
                             </button>
 
                             {/* View Bill Summary & Settle */}
                             <button
                               type="button"
                               onClick={() => setViewingBillOrder(ord)}
-                              className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                              title="Settle Bill & Free Table"
+                              className="h-9 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                              title="Review bill and collect payment"
                             >
                               <i className="fa-solid fa-receipt text-xs" />
                               <span>Settle</span>
@@ -1463,7 +1332,7 @@ export default function WaiterPortalPage() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handlePunchQuickOrder(table)}
+                            onClick={() => chooseTable(table)}
                             className="w-full h-9 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 hover:border-amber-500/50 text-slate-200 hover:text-white font-bold text-xs border border-slate-700/80 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                           >
                             <i className="fa-solid fa-plus text-xs text-amber-400" />
@@ -2281,61 +2150,8 @@ export default function WaiterPortalPage() {
               ))}
             </div>
 
-            {/* Total Footer */}
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-300">Total Amount</span>
-              <span className="text-xl font-black text-amber-400 font-mono">
-                ₹
-                {viewingBillOrder.order_items.reduce(
-                  (sum, it) => sum + (Number(it.unit_price) || 0) * (Number(it.qty) || 1),
-                  0
-                )}
-              </span>
-            </div>
-
-            {/* Settle & Free Table Actions */}
-            <div className="pt-3 border-t border-slate-800 space-y-2">
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Select Settlement Mode to Free Table:
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={isSettling}
-                  onClick={() =>
-                    handleSettleAndFreeTable(
-                      viewingBillOrder.id,
-                      viewingBillOrder.restaurant_tables?.table_number || "",
-                      "cash"
-                    )
-                  }
-                  className="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  <i className="fa-solid fa-money-bill-wave text-xs" />
-                  <span>{isSettling ? "Settling..." : "💵 Cash Settle"}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isSettling}
-                  onClick={() =>
-                    handleSettleAndFreeTable(
-                      viewingBillOrder.id,
-                      viewingBillOrder.restaurant_tables?.table_number || "",
-                      "upi"
-                    )
-                  }
-                  className="py-3 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  <i className="fa-solid fa-qrcode text-xs" />
-                  <span>{isSettling ? "Settling..." : "📱 UPI Paid"}</span>
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={isSettling}
-              onClick={() => setViewingBillOrder(null)}
+            <Checkout key={viewingBillOrder.id} id={viewingBillOrder.id} done={()=>{setViewingBillOrder(null);void fetchDashboardData(true)}}/>
+            <button type="button" onClick={() => setViewingBillOrder(null)}
               className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 font-bold text-xs cursor-pointer mt-1"
             >
               Cancel / Close

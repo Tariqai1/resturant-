@@ -1,0 +1,114 @@
+.od-appearance {
+  display:inline-grid;place-items:center;flex-shrink:0;width:36px;height:36px;
+  border:1px solid #52627a;border-radius:11px;background:#15243a;color:#ffbd68;cursor:pointer;
+}
+html[data-appearance=dark] .od-appearance {background:#fff6e9;color:#7a3400}
+.od-mode-strip {display:flex;align-items:center;justify-content:flex-end;gap:10px;background:var(--od-surface,#0b1524);color:var(--od-ink,#e6ecf5);font:600 13px system-ui;padding:3px 16px}
+body:has(.super-admin-dark,.super-admin-light,header .od-appearance) .od-mode-strip {display:none}
+@media print {.od-mode-strip,.od-appearance{display:none!important}}
+@media screen {
+  html[data-appearance=dark] {
+    color-scheme:dark;
+    --od-card:#162538;--od-surface:#0b1524;--od-edge:#354861;--od-ink:#f1f6ff;--od-muted:#bdcce0;
+  }
+  html[data-appearance=light] {
+    color-scheme:light;
+    --od-card:#fff;--od-surface:#f3f6fa;--od-edge:#d5dfeb;--od-ink:#14253d;--od-muted:#485d76;
+  }
+  html[data-appearance] body {background:var(--od-surface);color:var(--od-ink)}
+  html[data-appearance] :is(.min-h-screen,.setup-shell):not(.super-admin-dark,.super-admin-light) {
+    background:var(--od-surface);color:var(--od-ink)
+  }
+  html[data-appearance=light] :is(.min-h-screen.bg-slate-950,.min-h-screen.bg-stone-950) {
+    --color-slate-950:#f2f6fa;--color-slate-900:#fff;--color-slate-800:#dce6f1;
+    --color-slate-700:#c5d2e0;--color-slate-600:#536780;--color-slate-500:#475971;
+    --color-slate-400:#405571;--color-slate-300:#304664;--color-slate-200:#23364e;--color-slate-100:#14253d;
+    --color-stone-950:#faf7f2;--color-stone-900:#fff;--color-stone-800:#f2ede6;--color-stone-700:#ddd5ca;
+    --color-stone-500:#615849;--color-stone-400:#5c5145;--color-stone-300:#473e34;--color-stone-200:#332a23;--color-stone-100:#281e17;
+  }
+  html[data-appearance=light] :is(.bg-slate-950,.bg-stone-950) :is(.text-white,.text-slate-50,.text-stone-50):not([class*="bg-gradient"],[class*="bg-red-"],[class*="bg-emerald-"]),
+  html[data-appearance=light] :is(.bg-slate-950,.bg-stone-950) :is(.text-slate-950,.text-stone-950) {color:#14253d}
+  html[data-appearance=light] :is(.bg-slate-950,.bg-stone-950) :is(.text-amber-300,.text-amber-400,.text-amber-500,.text-orange-400,.text-yellow-400) {color:#903b05}
+  html[data-appearance=light] .bg-slate-950 :is(.text-emerald-300,.text-emerald-400,.text-green-400) {color:#005c49}
+  html[data-appearance=light] .bg-slate-950 :is(.text-blue-400,.text-sky-400,.text-indigo-400) {color:#204998}
+  html[data-appearance=light] .bg-slate-950 :is(.text-red-400,.text-rose-400) {color:#9b233e}
+  html[data-appearance=light] .od-login {background:radial-gradient(ellipse at 24% 52%,#ffe8d1,transparent 55%),#f2f6fb}
+  html[data-appearance=light] .od-login>section>div {background:white;border-color:#dbe4ee;box-shadow:0 26px 68px #1f365924}
+  html[data-appearance=light] .shift-intro :is(svg,p) {color:#a3450b}
+  html[data-appearance=light] .shift-intro span {color:#475974}
+  html[data-appearance=light] .od-login .od-pin button {background:#eef3f9;border-color:#d2deec;color:#132541}
+  html[data-appearance=light] .od-login .od-pin button:hover {background:#ffe3be}
+  html[data-appearance=light] .od-login [data-pin-filled=false] {background:#ced9e5}
+  html[data-appearance=light] :is(.station-board,.station-nav,.station-ticket,.station-lane) {background:var(--od-card);color:var(--od-ink);border-color:var(--od-edge)}
+  html[data-appearance=light] .station-lane {background:#edf2f8;--accent:#924000}
+  html[data-appearance=light] .station-lane[data-stage=preparing] {--accent:#18539d}
+  html[data-appearance=light] .station-lane[data-stage=ready] {--accent:#00705a}
+  html[data-appearance=light] .station-ticket {border-left-color:var(--accent)}
+  html[data-appearance=light] .station-ticket :is(time,button) {color:white}
+  html[data-appearance=light] .station-ticket .station-batch {color:var(--accent)}
+  html[data-appearance=light] .station-empty {color:var(--od-muted)}
+  html[data-appearance=dark] :is(.setup-panel,.setup-form input,.od-service,.od-desks,.diner-menu,.table-entry,.diner-dock,[data-theme]) {
+    --ink:var(--od-ink);--muted:var(--od-muted);--ink-soft:var(--od-muted);--paper:var(--od-card);
+    --paper-dim:#233348;--hairline:var(--od-edge);--edge:var(--od-edge);--tint:#153832;
+    --accent:#86e6cf;--jade:#86e6cf;--card-bg:var(--od-card);
+  }
+  html[data-appearance=dark] :is(.setup-panel,.setup-form input,.od-service .od-panel,.od-service .od-line,.od-service .od-tile,.od-service dialog,.od-stats button:not(:first-child),.od-ring div,.od-service .od-btn:not(.od-main),.od-tools input,.od-tools button:not([aria-pressed=true])) {
+    background:var(--od-card);color:var(--od-ink);border-color:var(--od-edge)
+  }
+  html[data-appearance=dark] .od-service :is(.od-main,.od-tools button[aria-pressed=true]) {color:#09241e}
+  html[data-appearance=dark] :is(.setup-intro,.setup-panel .login-note) {color:var(--od-muted)}
+  html[data-appearance=dark] .setup-panel .section-kicker {color:#ffb96c}
+  html[data-appearance=dark] .setup-form input::placeholder {color:#a5b9cf}
+  html[data-appearance=dark] .setup-error {color:#ffacb5}
+  html[data-appearance=dark] :is(.bg-slate-50.min-h-screen,.bg-stone-50.min-h-screen) {
+    --color-slate-50:#0d1928;--color-slate-100:#213247;--color-slate-200:#36485d;--color-slate-300:#50647c;
+    --color-slate-400:#a2b5cf;--color-slate-500:#afc1d9;--color-slate-600:#c0cfe3;--color-slate-700:#d4dfef;
+    --color-slate-800:#e4edf9;--color-slate-900:#f1f6ff;
+  }
+  html[data-appearance=dark] :is(.bg-slate-50.min-h-screen,.diner-menu,.min-h-screen[class*="FAF8F2"]) :is(.bg-white,[class*="bg-white/"]) {background:var(--od-card);color:var(--od-ink)}
+  html[data-appearance=dark] .min-h-screen[class*="FAF8F2"] :is(h1,h2,p,li,a,span) {color:var(--od-ink)}
+  html[data-appearance=dark] .diner-menu {background:var(--od-surface)!important;color:var(--od-ink)!important}
+}
+
+
+@media screen {
+  html[data-appearance=dark] .min-h-screen:has(.table-entry){background:var(--od-surface)!important}
+  html[data-appearance=dark] :is(.table-entry,.diner-menu) :is(.text-stone-500,.text-stone-600,.text-stone-700,.text-stone-800,.text-stone-900):not(.bg-stone-200,.bg-white,.bg-stone-100) {color:#e3edf9}
+  html[data-appearance=dark] .diner-menu .bg-stone-50 {background:#213047}
+  html[data-appearance=dark] .bg-slate-50.min-h-screen .text-emerald-700:not(.bg-emerald-50,.bg-emerald-100){color:#79e4c0}
+  html[data-appearance=light] .station-ticket :is(small,summary) {color:#475b76}
+  html[data-appearance=light] .station-lane h2 span {color:white}
+  html[data-appearance=light] .min-h-screen.bg-slate-950 :is(aside[style],header[class*="14110D"],[class*="12100E"],[class*="14110D"]) {background:#fff!important;color:#193047!important}
+  html[data-appearance=light] :is(.min-h-screen.bg-slate-950,.min-h-screen.bg-stone-950) :is([class*="bg-amber-9"],[class*="bg-orange-9"]) {background:#ffecce;color:#783200}
+  html[data-appearance=light] :is(.min-h-screen.bg-slate-950,.min-h-screen.bg-stone-950) :is(.text-purple-300,.text-purple-400,.text-violet-400) {color:#622899;background:#f1e9ff}
+  html[data-appearance=light] .min-h-screen.bg-slate-950 aside .text-stone-400 {color:#485670}
+  html[data-appearance=light] .min-h-screen.bg-stone-950 :is(.text-amber-200,.text-orange-300,.text-yellow-300) {color:#873700}
+  html[data-appearance=light] .min-h-screen.bg-stone-950 .text-emerald-400 {color:#055d4e}
+  html[data-appearance=light] .kitchen-station>header>div:last-child input {padding-left:32px}
+  @media(max-width:380px){.od-login header>div:last-child{gap:4px}.od-login header>div:first-child{gap:6px}}
+}
+
+@media screen {
+  html[data-appearance=dark] .diner-menu .bg-stone-100:has(button) {background:#29394d;border-color:#445469}
+  html[data-appearance=light] .min-h-screen.bg-stone-950 :is(.bg-purple-600,.bg-rose-700,.bg-emerald-600,.bg-orange-600,.bg-amber-600).text-white {color:#fff}
+  html[data-appearance=light] .min-h-screen.bg-slate-950 :is([class*="bg-emerald-9"],.text-emerald-300):not(.text-white) {background:#dbf8eb;color:#065441}
+  html[data-appearance=light] .min-h-screen.bg-slate-950 :is([class*="bg-rose-9"],.text-rose-300):not(.text-white) {background:#ffe6eb;color:#92173b}
+  .min-h-screen :where(main,section) :where(input[type=search],input[type=email],input[type=password],textarea,select):focus-visible {
+    outline:3px solid #cd762b;outline-offset:2px
+  }
+  .min-h-screen :where(main,section) :where(table) {border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+  .min-h-screen :where(thead th) {font-size:12px;font-weight:700;letter-spacing:.035em}
+  .min-h-screen :where(tbody td) {padding-block:12px}
+  @media(hover:hover){.min-h-screen tbody tr:hover {background:color-mix(in srgb,#268e90 9%,transparent)}}
+  :where(.min-h-screen) :is(.rounded-2xl,.rounded-3xl).border:not(button) {box-shadow:var(--od-shadow)}
+  .min-h-screen :is(aside,header) a[aria-current=page] {box-shadow:inset 3px 0 #ff9c46}
+  .min-h-screen.bg-stone-950 button:not(.absolute) {min-height:38px}
+  .min-h-screen.bg-slate-950 main :where(button:not(.absolute)) {min-height:36px}
+  html[data-appearance=dark] .min-h-screen.bg-slate-50 :is(.bg-gray-50,.bg-gray-100,.bg-white) {background:var(--od-card)}
+  html[data-appearance=dark] .min-h-screen.bg-slate-50 :is(.text-gray-700,.text-gray-800,.text-gray-900) {color:var(--od-ink)}
+  .min-h-screen[class*="FAF8F2"] {line-height:1.75}
+}
+
+@media screen {
+ html[data-appearance] .min-h-screen.bg-slate-950 thead {background:var(--od-card);color:var(--od-muted)}
+}

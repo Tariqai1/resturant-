@@ -1,4 +1,5 @@
 "use client";
+import {ThemeButton} from "../../components/Appearance";
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -196,7 +197,7 @@ export default function TerminalLoginPage() {
             if (found) targetStaff = found;
           }
 
-          // Universal Quick PIN mode: default to null so anyone can type their PIN
+          // Staff sign-in mode: default to null so anyone can type their PIN
           setSelectedStaff(targetStaff);
           selectedStaffRef.current = targetStaff;
           if (targetStaff) {
@@ -302,7 +303,7 @@ export default function TerminalLoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 relative overflow-x-hidden font-sans">
+    <main className="od-login min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 relative overflow-x-hidden font-sans">
       {/* Background ambient lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-gradient-to-tr from-amber-500/10 via-amber-600/5 to-transparent rounded-full blur-[140px]" />
@@ -406,11 +407,11 @@ export default function TerminalLoginPage() {
                     isOnline ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
                   }`}
                 />
-                <span>{isOnline ? "Station Online" : "Reconnecting"}</span>
+                <span>{isOnline ? "Online" : "Offline"}</span>
               </span>
             </div>
             <p className="text-[11px] text-slate-400 font-mono">
-              POS Terminal · Shift Clock-In
+              Point of sale
             </p>
           </div>
         </div>
@@ -426,7 +427,8 @@ export default function TerminalLoginPage() {
             </div>
           </div>
 
-          <button
+          <ThemeButton/>
+            <button
             type="button"
             onClick={toggleFullscreen}
             title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen POS Mode"}
@@ -441,11 +443,24 @@ export default function TerminalLoginPage() {
       {/* CENTER: HARDWARE-GRADE TACTILE POS KEYPAD */}
       {/* ======================================================== */}
       <section className="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
+        <aside className="shift-intro">
+          <svg viewBox="0 0 320 188" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+            <circle cx="156" cy="98" r="86" fill="#ff9222" fillOpacity=".07" stroke="none"/>
+            <path d="M39 147H273L249 160H65Z" strokeLinejoin="round"/>
+            <g className="shift-lid">
+              <path d="M56 138a100 94 0 0 1 200 0ZM145 44a11 11 0 1 1 22 0M79 112q10-32 45-46"/>
+            </g>
+            <path d="M258 37v28m-14-14h28M49 65v16m-8-8h16M270 105h12m-6-6v12"/>
+          </svg>
+          <p>Order Desk &nbsp; / &nbsp; POS</p>
+          <h2>{showEmailRecovery ? "Owner access" : "Welcome back"}</h2>
+          <span>{showEmailRecovery ? "Sign in to manage your restaurant." : "Enter your staff PIN to open your station."}</span>
+        </aside>
         <div className="w-full max-w-[420px] bg-slate-900/95 border border-slate-800/90 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-black/90 backdrop-blur-2xl space-y-4">
           {/* Staff PIN / Owner Switcher Tabs */}
           <div className="grid grid-cols-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
             <button
-              type="button"
+              type="button" aria-pressed={!showEmailRecovery}
               onClick={() => {
                 setShowEmailRecovery(false);
                 setErrorMessage("");
@@ -461,7 +476,7 @@ export default function TerminalLoginPage() {
             </button>
 
             <button
-              type="button"
+              type="button" aria-pressed={showEmailRecovery}
               onClick={() => {
                 setShowEmailRecovery(true);
                 setErrorMessage("");
@@ -478,8 +493,8 @@ export default function TerminalLoginPage() {
           </div>
 
           {!showEmailRecovery ? (
-            <div className="space-y-3.5 sm:space-y-4">
-              {/* Universal Quick PIN Mode Status Banner / Selected Profile Chip */}
+            <div className="od-login-body space-y-3.5 sm:space-y-4">
+              {/* Staff sign-in Mode Status Banner / Selected Profile Chip */}
               {selectedStaff ? (
                 <div className="flex items-center justify-between px-3 py-2 bg-amber-500/15 border border-amber-500/40 rounded-xl text-xs shadow-inner">
                   <div className="flex items-center gap-2 min-w-0">
@@ -509,9 +524,9 @@ export default function TerminalLoginPage() {
                 <div className="flex items-center justify-between px-3.5 py-2 bg-slate-950/80 border border-slate-800/90 rounded-xl text-xs">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span className="font-bold text-slate-200">Universal Quick PIN</span>
+                    <span className="font-bold text-slate-200">Staff sign-in</span>
                   </div>
-                  <span className="text-[11px] text-slate-400 font-mono">Type any staff PIN</span>
+                  <span className="text-[11px] text-slate-400 font-mono">4-digit PIN</span>
                 </div>
               )}
 
@@ -520,11 +535,11 @@ export default function TerminalLoginPage() {
                 <div>
                   <button
                     type="button"
-                    onClick={() => setShowStaffRoster(!showStaffRoster)}
+                    aria-expanded={showStaffRoster} onClick={() => setShowStaffRoster(!showStaffRoster)}
                     className="w-full py-2 px-3 rounded-xl bg-slate-950/70 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 text-slate-400 hover:text-slate-200 text-[11px] font-medium flex items-center justify-between transition-all cursor-pointer"
                   >
                     <span className="flex items-center gap-1.5">
-                      <i className="fa-solid fa-users text-slate-500 text-[10px]" />
+                      <i className="fa-solid fa-users text-slate-400 text-[10px]" />
                       <span>Select Profile by Name (Optional)</span>
                     </span>
                     <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
@@ -617,7 +632,7 @@ export default function TerminalLoginPage() {
                                   </div>
                                   <div
                                     className={`text-[9px] font-semibold leading-tight mt-0.5 ${
-                                      isSelected ? "text-amber-300" : "text-slate-500"
+                                      isSelected ? "text-amber-300" : "text-slate-400"
                                     }`}
                                   >
                                     {roleLabel}
@@ -638,9 +653,7 @@ export default function TerminalLoginPage() {
                   {[0, 1, 2, 3].map((index) => {
                     const filled = pin.length > index;
                     return (
-                      <div
-                        key={index}
-                        className={`w-4 h-4 rounded-full transition-all duration-200 border ${
+                      <div key={index} data-pin-filled={filled} className={`w-4 h-4 rounded-full transition-all duration-200 border ${
                           filled
                             ? "bg-gradient-to-tr from-amber-400 to-amber-500 border-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.8)] scale-110"
                             : "bg-slate-950 border-slate-800"
@@ -651,7 +664,7 @@ export default function TerminalLoginPage() {
                 </div>
 
                 {errorMessage ? (
-                  <p className="text-xs font-bold text-red-400 mt-1 animate-fade-in flex items-center justify-center gap-1">
+                  <p role="alert" className="text-xs font-bold text-red-400 mt-1 animate-fade-in flex items-center justify-center gap-1">
                     <i className="fa-solid fa-triangle-exclamation" />
                     <span>{errorMessage}</span>
                   </p>
@@ -661,16 +674,16 @@ export default function TerminalLoginPage() {
                   </p>
                 ) : (
                   <p className="text-xs text-slate-400">
-                    Type your 4-digit staff PIN to sign in
+                    Enter your 4-digit PIN
                   </p>
                 )}
               </div>
 
               {/* Tactile Mobile & Desktop Keypad */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="od-pin grid grid-cols-3 gap-2">
                 {KEYPAD_BUTTONS.map((item) => (
                   <button
-                    key={item.digit}
+                    key={item.digit} aria-label={item.digit}
                     type="button"
                     onClick={() => handleKeyPress(item.digit)}
                     disabled={isSubmitting}
@@ -707,7 +720,7 @@ export default function TerminalLoginPage() {
 
                 <button
                   type="button"
-                  onClick={handleBackspace}
+                  aria-label="Delete last digit" onClick={handleBackspace}
                   disabled={isSubmitting || pin.length === 0}
                   className="h-14 sm:h-16 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-slate-400 hover:text-white font-bold text-lg transition-all flex items-center justify-center cursor-pointer disabled:opacity-30 select-none touch-manipulation"
                 >
@@ -719,12 +732,12 @@ export default function TerminalLoginPage() {
             /* Owner Email & Password Form */
             <form onSubmit={handleRecoverySubmit} className="space-y-4 pt-1">
               <div className="space-y-1.5">
-                <label className="block text-xs font-mono uppercase text-slate-400">
+                <label htmlFor="login-email" className="block text-xs font-mono uppercase text-slate-400">
                   Owner Email Address
                 </label>
                 <div className="relative">
-                  <i className="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" />
-                  <input
+                  <i className="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                  <input id="login-email" autoComplete="username"
                     required
                     type="email"
                     placeholder="owner@restaurant.com"
@@ -736,12 +749,12 @@ export default function TerminalLoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-mono uppercase text-slate-400">
+                <label htmlFor="login-password" className="block text-xs font-mono uppercase text-slate-400">
                   Master Password
                 </label>
                 <div className="relative">
-                  <i className="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" />
-                  <input
+                  <i className="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                  <input id="login-password" autoComplete="current-password"
                     required
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••••••"
@@ -751,7 +764,7 @@ export default function TerminalLoginPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword?"Hide password":"Show password"} onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer"
                   >
                     <i className={`fa-solid ${showPassword ? "fa-eye-slash" : "fa-eye"}`} />
@@ -786,7 +799,7 @@ export default function TerminalLoginPage() {
               <span>Super Admin Console</span>
             </Link>
 
-            <span className="text-[10px] text-slate-500">Order Desk v2.4</span>
+            <span className="text-[10px] text-slate-400">Order Desk</span>
           </div>
         </div>
       </section>
@@ -794,20 +807,20 @@ export default function TerminalLoginPage() {
       {/* ======================================================== */}
       {/* BOTTOM TICKER: HARDWARE POS STATUS BAR */}
       {/* ======================================================== */}
-      <footer className="relative z-10 w-full px-4 sm:px-8 py-3 border-t border-slate-800/80 bg-slate-950/70 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-slate-500">
+      <footer className="relative z-10 w-full px-4 sm:px-8 py-3 border-t border-slate-800/80 bg-slate-950/70 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-slate-400">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5 text-slate-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Encrypted POS Terminal Session</span>
+            <span>Order Desk POS</span>
           </span>
           <span className="hidden sm:inline">|</span>
-          <span className="hidden sm:inline text-slate-500">KDS & QR Floor Connected</span>
+          <span className="hidden sm:inline text-slate-400">Restaurant operations</span>
         </div>
 
         <div className="flex items-center gap-3">
           <span>Station ID: #{restaurantId?.slice(0, 6) || "TERMINAL-01"}</span>
           <span>·</span>
-          <span>Auto-Lock Enabled</span>
+          <span>Terminal</span>
         </div>
       </footer>
     </main>
