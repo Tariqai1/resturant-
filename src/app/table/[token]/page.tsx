@@ -1,4 +1,5 @@
 "use client";
+import { readTable } from "@/lib/readTable";
 import {DinerDock} from "@/components/ServiceStations";
 
 import { useEffect, useState, useCallback, useMemo, use } from "react";
@@ -323,10 +324,7 @@ export default function CustomerTableOrderingPage({
         const url = statusOnly
           ? `/api/public/table/${token}?poll=status`
           : `/api/public/table/${token}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!res.ok)
-          throw new Error(data.message || "Failed to load table details");
+        const data = await readTable(url);
 
         if (data.statusOnly) {
           setActiveOrder(data.activeOrder || null);
@@ -388,8 +386,7 @@ export default function CustomerTableOrderingPage({
 
   useEffect(() => {
     let isMounted = true;
-    fetch(`/api/public/table/${token}`)
-      .then((res) => (res.ok ? res.json() : null))
+    readTable(`/api/public/table/${token}`)
       .then((data) => {
         if (!isMounted || !data) return;
         setRestaurantName(data.restaurant?.name || "Order Desk");
