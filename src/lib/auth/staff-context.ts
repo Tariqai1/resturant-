@@ -81,19 +81,19 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
 
   // If cookie contains valid staff id and restaurant_id
   if (activeStaffFromCookie?.id && activeStaffFromCookie?.restaurant_id) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("staff_users")
-      .select("id, name, role, restaurant_id, auth_user_id")
+      .select("id, name, role, restaurant_id, restaurants(name)")
       .eq("id", activeStaffFromCookie.id)
+      .eq("restaurant_id", activeStaffFromCookie.restaurant_id)
+      .eq("is_active", true)
       .maybeSingle();
 
-    if (data) {
-      staffRecord = data;
-      // Auto-link auth_user_id if not linked
-      if (!data.auth_user_id && user?.id) {
-        await admin.from("staff_users").update({ auth_user_id: user.id }).eq("id", data.id);
-      }
-    }
+    // PIN sessions use the owner's Supabase login. Keep the staff identity separate.
+    if (error) onLookupFailure?.();
+    if (!data) return null;
+    staffRecord = data;
+    restaurantName = (data.restaurants as unknown as { name: string } | null)?.name;
   }
 
   // 2. Fallback: Lookup staff by auth_user_id (e.g. direct Supabase login)
