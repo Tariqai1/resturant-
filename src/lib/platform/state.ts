@@ -324,39 +324,37 @@ export function savePlatformState(state: PlatformState): void {
   } catch {}
 }
 
-export function getBroadcast(): BroadcastBanner | null {
-  const state = getPlatformState();
-  return state.broadcast;
+export async function getBroadcast(): Promise<BroadcastBanner | null> {
+  const { data, error } = await createAdminClient().from("platform_announcement")
+    .select("banner").eq("id",true).maybeSingle();
+  if (error) return null;
+  return data?.banner ?? null;
 }
 
-export function setBroadcast(
+export async function setBroadcast(
   data: Partial<BroadcastBanner> & { title: string; message: string; type: BroadcastType }
-): BroadcastBanner {
-  const state = getPlatformState();
+): Promise<BroadcastBanner> {
+  const previous = await getBroadcast();
   const now = new Date().toISOString();
   const updated: BroadcastBanner = {
-    id: state.broadcast?.id || "bcast-" + Date.now().toString(36),
+    id: previous?.id || "bcast-" + Date.now().toString(36),
     title: data.title.trim(),
     message: data.message.trim(),
     type: data.type || "info",
     active: data.active !== undefined ? data.active : true,
     dismissible: data.dismissible !== undefined ? data.dismissible : true,
-    createdAt: state.broadcast?.createdAt || now,
+    createdAt: previous?.createdAt || now,
     updatedAt: now,
   };
 
-  state.broadcast = updated;
-  savePlatformState(state);
+  const {error} = await createAdminClient().from("platform_announcement").upsert({id:true,banner:updated});
+  if (error) throw new Error("Announcement save failed");
   return updated;
 }
 
-export function clearBroadcast(): void {
-  const state = getPlatformState();
-  if (state.broadcast) {
-    state.broadcast.active = false;
-    state.broadcast.updatedAt = new Date().toISOString();
-    savePlatformState(state);
-  }
+export async function clearBroadcast() {
+  const current = await getBroadcast();
+  if (current) await setBroadcast({...current,active:false});
 }
 
 export async function getActivities(limit = 100, action?: string | null): Promise<SuperAdminActivityItem[]> {

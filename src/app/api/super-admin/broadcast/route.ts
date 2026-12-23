@@ -10,7 +10,7 @@ import {
 
 export async function GET() {
   const { authorized } = await requireSuperAdmin();
-  const broadcast = getBroadcast();
+  const broadcast = await getBroadcast();
   return NextResponse.json({
     ok: true,
     broadcast: broadcast?.active ? broadcast : null,
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const updated = setBroadcast({
+    const updated = await setBroadcast({
       title: String(title),
       message: String(message),
       type: (type as BroadcastType) || "info",
@@ -74,7 +74,7 @@ export async function DELETE() {
     );
   }
 
-  clearBroadcast();
+  await clearBroadcast();
 
   await logActivity({
     action: "BROADCAST_UPDATE",

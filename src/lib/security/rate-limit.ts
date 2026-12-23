@@ -22,7 +22,7 @@ export function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number
-): { allowed: boolean; remaining: number; resetMs: number } {
+): { allowed: boolean; remaining: number; resetMs: number; release?: () => void } {
   const now = Date.now();
   let entry = rateLimitStore.get(key);
 
@@ -45,8 +45,15 @@ export function checkRateLimit(
   }
 
   entry.timestamps.push(now);
+  let released = false;
   return {
     allowed: true,
+    release: () => {
+      if (released) return;
+      released = true;
+      const index = entry.timestamps.indexOf(now);
+      if (index >= 0) entry.timestamps.splice(index, 1);
+    },
     remaining: limit - entry.timestamps.length,
     resetMs: windowMs,
   };

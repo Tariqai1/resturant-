@@ -222,7 +222,7 @@ export async function GET() {
   }
 
   const admin = createAdminClient();
-  const broadcast = getBroadcast();
+  const broadcastRead = getBroadcast();
 
   // If impersonating a specific restaurant as Super Admin, scope queries to that restaurant ID
   if (impersonating) {
@@ -350,7 +350,7 @@ export async function GET() {
       isSuperAdmin: true,
       isImpersonating: true,
       impersonating,
-      broadcast: broadcast?.active ? broadcast : null,
+      broadcast: await broadcastRead.then(b => b?.active ? b : null),
       restaurant: restaurantRes.data || { id: impersonating.id, name: impersonating.name },
       user: {
         id: staffRes.data?.id || "ghost-owner",
@@ -683,7 +683,7 @@ export async function GET() {
     isSuperAdmin: isSuper,
     isImpersonating: false,
     impersonating: null,
-    broadcast: broadcast?.active ? broadcast : null,
+    broadcast: await broadcastRead.then(b => b?.active ? b : null),
     restaurant: restaurantResult.data,
     user: userProfile,
     activeCaptains,

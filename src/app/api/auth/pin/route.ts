@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
         .eq("id", staffId)
         .maybeSingle();
 
-      if (staffMember && staffMember.is_active && staffMember.pin_hash) {
+      if (staffMember && (!explicitRestoId || staffMember.restaurant_id === explicitRestoId) && staffMember.is_active && staffMember.pin_hash) {
         const isMatch = await bcrypt.compare(pin, staffMember.pin_hash).catch(() => false);
         if (isMatch) {
           matchedStaff = staffMember;
@@ -194,7 +194,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Fallback: match PIN against all active staff in the restaurant (or across all active staff)
-    if (!matchedStaff) {
+    if (!matchedStaff && !staffId) {
       let targetRestoId: string | null = explicitRestoId || null;
       if (!targetRestoId) {
         const cookieStore = await cookies();
@@ -329,6 +329,7 @@ export async function POST(request: NextRequest) {
       }
     );
 
+    rateCheck.release?.();
     return NextResponse.json({
       ok: true,
       message: `Welcome, ${matchedStaff.name}!`,
