@@ -228,7 +228,7 @@ export async function GET(request: Request) {
         ownerEmail: r.owner_email,
         ownerName: owner?.name || "Unassigned",
         ownerPin,
-        contactPhone: getRestaurantPhone(r.id) || r.contact_phone || null,
+        contactPhone: r.contact_phone || getRestaurantPhone(r.id) || null,
         gstin: realGstin,
         subscriptionPlan: r.subscription_plan || "trial",
         subscriptionStatus: r.subscription_status || "active",
@@ -288,7 +288,7 @@ export async function POST(request: Request) {
     const ownerEmail = body.ownerEmail?.trim().toLowerCase();
     const contactPhone = body.contactPhone?.trim() || null;
     const gstin = body.gstin?.trim() || null;
-    const pin = body.pin?.trim() || "1234";
+    const pin = body.pin?.trim() || "";
     const plan = body.plan || "trial";
     const tableCount = Math.max(1, Math.min(50, Number(body.tableCount) || 6));
     const seedSampleMenu = Boolean(body.seedSampleMenu);
@@ -321,6 +321,7 @@ export async function POST(request: Request) {
       .insert({
         name,
         owner_email: ownerEmail,
+        contact_phone: contactPhone,
         gstin: JSON.stringify(initialMeta),
         subscription_plan: plan,
         subscription_status: "active",
@@ -359,8 +360,9 @@ export async function POST(request: Request) {
       setStaffPermissions(ownerStaff.id, { assignedPin: pin }, "owner");
     }
 
-    if (staffError) {
-      console.warn("Owner staff creation error:", staffError);
+    if (staffError || !ownerStaff) {
+      await admin.from("restaurants").delete().eq("id", restaurant.id);
+      return NextResponse.json({ok:false,message:"Owner creation failed"},{status:500});
     }
 
     // 3. Generate tables
@@ -378,7 +380,8 @@ export async function POST(request: Request) {
       .insert(tableRows);
 
     if (tablesError) {
-      console.warn("Table generation error:", tablesError);
+      await admin.from("restaurants").delete().eq("id", restaurant.id);
+      return NextResponse.json({ok:false,message:"Table creation failed"},{status:500});
     }
 
     // 4. Optionally seed sample menu
@@ -401,6 +404,10 @@ export async function POST(request: Request) {
           .select("id")
           .single();
 
+        if (!catRecord) {
+          await admin.from("restaurants").delete().eq("id", restaurant.id);
+          return NextResponse.json({ok:false,message:"Menu category creation failed"},{status:500});
+        }
         if (catRecord) {
           let items: Array<{
             name: string;
@@ -436,7 +443,7 @@ export async function POST(request: Request) {
           }
 
           if (items.length > 0) {
-            await admin.from("menu_items").insert(
+            const {error: seedError} = await admin.from("menu_items").insert(
               items.map((it) => ({
                 restaurant_id: restaurant.id,
                 category_id: catRecord.id,
@@ -448,12 +455,16 @@ export async function POST(request: Request) {
                 description: it.description,
               }))
             );
+            if (seedError) {
+              await admin.from("restaurants").delete().eq("id", restaurant.id);
+              return NextResponse.json({ok:false,message:"Menu seeding failed"},{status:500});
+            }
           }
         }
       }
     }
 
-    logActivity({
+    await logActivity({
       action: "ONBOARD",
       actorEmail: authCheck.user?.email || "super-admin",
       targetId: restaurant.id,
@@ -529,7 +540,7 @@ export async function PATCH(request: Request) {
         }
       }
 
-      logActivity({
+      await logActivity({
         action: "STATUS_CHANGE",
         actorEmail: authCheck.user?.email || "super-admin",
         details: `Batch updated ${targetIds.length} restaurants: ${[
@@ -558,6 +569,7 @@ export async function PATCH(request: Request) {
       .eq("id", singleId)
       .single();
 
+    if (!existingResto) return NextResponse.json({ok:false,message:"Restaurant not found"},{status:404});
     const targetName = name || existingResto?.name || "Restaurant";
     const updates: Record<string, unknown> = {};
 
@@ -569,7 +581,7 @@ export async function PATCH(request: Request) {
         archivedAt: new Date().toISOString(),
         archivedBy: authCheck.user?.email || "super-admin",
       });
-      logActivity({
+      await logActivity({
         action: "ARCHIVE",
         actorEmail: authCheck.user?.email || "super-admin",
         targetId: singleId,
@@ -579,7 +591,7 @@ export async function PATCH(request: Request) {
     } else if (action === "restore" || (subscription_status === "active" && existingResto?.subscription_status === "cancelled")) {
       updates.subscription_status = "active";
       restoreRestaurant(singleId);
-      logActivity({
+      await logActivity({
         action: "RESTORE",
         actorEmail: authCheck.user?.email || "super-admin",
         targetId: singleId,
@@ -589,7 +601,7 @@ export async function PATCH(request: Request) {
     } else {
       if (subscription_status) {
         updates.subscription_status = subscription_status;
-        logActivity({
+        await logActivity({
           action: "STATUS_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -599,7 +611,7 @@ export async function PATCH(request: Request) {
       }
       if (subscription_plan) {
         updates.subscription_plan = subscription_plan;
-        logActivity({
+        await logActivity({
           action: "PLAN_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -621,7 +633,7 @@ export async function PATCH(request: Request) {
     if (onlineOrderVal !== undefined) {
       updates.online_ordering_enabled = onlineOrderVal;
       setDeliverySettings(singleId, { onlineOrderingEnabled: onlineOrderVal });
-      logActivity({
+      await logActivity({
         action: "STATUS_CHANGE",
         actorEmail: authCheck.user?.email || "super-admin",
         targetId: singleId,
@@ -645,7 +657,7 @@ export async function PATCH(request: Request) {
       });
 
       if (theme && ["amber", "crimson", "saffron", "emerald", "charcoal"].includes(theme)) {
-        logActivity({
+        await logActivity({
           action: "STATUS_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -655,7 +667,7 @@ export async function PATCH(request: Request) {
       }
 
       if (branding && typeof branding === "object") {
-        logActivity({
+        await logActivity({
           action: "STATUS_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -665,7 +677,7 @@ export async function PATCH(request: Request) {
       }
 
       if (offerConfig && typeof offerConfig === "object") {
-        logActivity({
+        await logActivity({
           action: "STATUS_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -675,7 +687,7 @@ export async function PATCH(request: Request) {
       }
 
       if (upsellConfig && typeof upsellConfig === "object") {
-        logActivity({
+        await logActivity({
           action: "STATUS_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -685,7 +697,7 @@ export async function PATCH(request: Request) {
       }
 
       if (features && typeof features === "object") {
-        logActivity({
+        await logActivity({
           action: "STATUS_CHANGE",
           actorEmail: authCheck.user?.email || "super-admin",
           targetId: singleId,
@@ -756,7 +768,7 @@ export async function DELETE(request: Request) {
   if (action === "restore") {
     await admin.from("restaurants").update({ subscription_status: "active" }).eq("id", id);
     restoreRestaurant(id);
-    logActivity({
+    await logActivity({
       action: "RESTORE",
       actorEmail: authCheck.user?.email || "super-admin",
       targetId: id,
@@ -802,7 +814,7 @@ export async function DELETE(request: Request) {
     }
 
     restoreRestaurant(id);
-    logActivity({
+    await logActivity({
       action: "DELETE",
       actorEmail: authCheck.user?.email || "super-admin",
       targetId: id,
@@ -826,7 +838,7 @@ export async function DELETE(request: Request) {
     reason: "Super Admin archival",
   });
 
-  logActivity({
+  await logActivity({
     action: "ARCHIVE",
     actorEmail: authCheck.user?.email || "super-admin",
     targetId: id,

@@ -1,3 +1,4 @@
+import { savedPermissions, permissionChanges } from "@/lib/auth/order-permissions";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,7 +25,7 @@ export async function GET(
     admin.from("restaurants").select("id, name, owner_email").eq("id", restaurantId).maybeSingle(),
     admin
       .from("staff_users")
-      .select("id, name, role, is_active, created_at")
+      .select("id, name, role, is_active, created_at, can_edit_orders, can_delete_orders")
       .eq("restaurant_id", restaurantId)
       .order("created_at", { ascending: true }),
   ]);
@@ -36,7 +37,7 @@ export async function GET(
   const staffWithPerms = (staffRes.data ?? []).map((s) => ({
     ...s,
     role: s.role === "staff" ? "waiter" : s.role === "admin" ? "owner" : s.role,
-    permissions: getStaffPermissions(s.id, s.role),
+    permissions: savedPermissions(s, getStaffPermissions(s.id, s.role)),
   }));
 
   return NextResponse.json({
@@ -115,9 +116,10 @@ export async function POST(
         name,
         role: dbRole,
         pin_hash: pinHash,
+        ...permissionChanges(body),
         is_active: true,
       })
-      .select("id, name, role, is_active, created_at")
+      .select("id, name, role, is_active, created_at, can_edit_orders, can_delete_orders")
       .single();
 
     if (error) {
@@ -134,7 +136,7 @@ export async function POST(
       displayRole
     );
 
-    logActivity({
+    await logActivity({
       action: "ONBOARD",
       actorEmail: authCheck.user?.email || "super-admin",
       targetId: restaurantId,
@@ -167,7 +169,8 @@ export async function PATCH(
   }
 
   const admin = createAdminClient();
-  const updates: Record<string, unknown> = {};
+  const updates: Record<string, unknown> = permissionChanges(body);
+  if (typeof isActive === "boolean") updates.is_active = isActive;
 
   if (role) {
     const r = String(role).trim().toLowerCase();
@@ -192,7 +195,7 @@ export async function PATCH(
     .update(updates)
     .eq("id", staffId)
     .eq("restaurant_id", restaurantId)
-    .select("id, name, role, is_active, created_at")
+    .select("id, name, role, is_active, created_at, can_edit_orders, can_delete_orders")
     .single();
 
   if (error) {
@@ -211,7 +214,8 @@ export async function PATCH(
     );
   }
 
-  const permissions = getStaffPermissions(updated.id, updated.role);
+  await logActivity({action:"STATUS_CHANGE", actorEmail:authCheck.user?.email || "super-admin", targetId:restaurantId, targetName:updated.name, details:"Staff settings updated"});
+  const permissions = savedPermissions(updated, getStaffPermissions(updated.id, updated.role));
   const displayRole = updated.role === "staff" ? "waiter" : updated.role === "admin" ? "owner" : updated.role;
 
   return NextResponse.json({ ok: true, staff: { ...updated, role: displayRole, permissions } });

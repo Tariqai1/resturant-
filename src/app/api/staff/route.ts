@@ -1,3 +1,4 @@
+import { savedPermissions, permissionChanges } from "@/lib/auth/order-permissions";
 import { authUnavailable, unavailable } from "@/lib/supabase/resilience";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
@@ -78,7 +79,7 @@ export async function GET(request: Request) {
       .maybeSingle(),
     admin
       .from("staff_users")
-      .select("id, name, role, is_active, created_at")
+      .select("id, name, role, is_active, created_at, can_edit_orders, can_delete_orders")
       .eq("restaurant_id", targetRestaurantId)
       .order("created_at", { ascending: true }),
   ]);
@@ -97,7 +98,7 @@ export async function GET(request: Request) {
   }
 
   const staffWithPerms = (staffRes.data ?? []).map((s) => {
-    const perms = getStaffPermissions(s.id, s.role);
+    const perms = savedPermissions(s, getStaffPermissions(s.id, s.role));
     const metaInfo = staffMetaRoles[s.id];
     const displayRole = metaInfo?.role || perms.assignedRole || (s.role === "staff" ? "waiter" : s.role === "admin" ? "owner" : s.role);
     return {
@@ -198,9 +199,10 @@ export async function POST(request: Request) {
       name,
       role: dbRole,
       pin_hash: pinHash,
+        ...permissionChanges(body),
       is_active: true,
     })
-    .select("id, name, role, is_active, created_at")
+    .select("id, name, role, is_active, created_at, can_edit_orders, can_delete_orders")
     .single();
 
   if (error) {
@@ -254,8 +256,8 @@ export async function PATCH(request: Request) {
   }
 
   const admin = createAdminClient();
-  const updates: Record<string, unknown> = {};
-  if (isActive !== undefined) updates.is_active = Boolean(isActive);
+  const updates: Record<string, unknown> = permissionChanges(body);
+  if (typeof isActive === "boolean") updates.is_active = isActive;
   if (body.name) updates.name = String(body.name).trim();
   let newAssignedRole: string | undefined = undefined;
   if (role) {
@@ -294,7 +296,7 @@ export async function PATCH(request: Request) {
   }
 
   const { data: updated, error } = await query
-    .select("id, name, role, is_active, created_at")
+    .select("id, name, role, is_active, created_at, can_edit_orders, can_delete_orders")
     .single();
 
   if (error) {
@@ -316,7 +318,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const permissions = getStaffPermissions(updated.id, updated.role);
+  const permissions = savedPermissions(updated, getStaffPermissions(updated.id, updated.role));
   const displayRole = permissions.assignedRole || (updated.role === "staff" ? "waiter" : updated.role === "admin" ? "owner" : updated.role);
 
   const restoId = staffContext.isSuperAdmin ? (updated as any).restaurant_id : staffContext.restaurantId;

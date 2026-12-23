@@ -9,11 +9,12 @@ import {
 } from "@/lib/platform/state";
 
 export async function GET() {
+  const { authorized } = await requireSuperAdmin();
   const broadcast = getBroadcast();
   return NextResponse.json({
     ok: true,
     broadcast: broadcast?.active ? broadcast : null,
-    fullRecord: broadcast,
+    fullRecord: authorized ? broadcast : undefined,
   });
 }
 
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
       dismissible: dismissible !== undefined ? Boolean(dismissible) : true,
     });
 
-    logActivity({
+    await logActivity({
       action: "BROADCAST_UPDATE",
       actorEmail: authCheck.user.email || "super-admin",
       details: `Updated Platform Broadcast Banner "${updated.title}" (${updated.type}, ${
@@ -75,7 +76,7 @@ export async function DELETE() {
 
   clearBroadcast();
 
-  logActivity({
+  await logActivity({
     action: "BROADCAST_UPDATE",
     actorEmail: authCheck.user.email || "super-admin",
     details: "Deactivated platform-wide broadcast banner",

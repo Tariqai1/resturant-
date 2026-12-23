@@ -101,7 +101,7 @@ export async function POST(request: Request) {
     );
 
     // 5. Log audit trail
-    logActivity({
+    await logActivity({
       action: "IMPERSONATE",
       actorEmail: authCheck.user.email || "super-admin",
       targetId: resto.id,
@@ -142,7 +142,7 @@ export async function DELETE() {
   cookieStore.delete("od_active_staff");
 
   if (authCheck.user?.email) {
-    logActivity({
+    await logActivity({
       action: "IMPERSONATE",
       actorEmail: authCheck.user.email,
       targetId,

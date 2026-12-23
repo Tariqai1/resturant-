@@ -208,6 +208,7 @@ export async function GET() {
   }
 
   const isSuper = staffContext?.isSuperAdmin ?? (user ? await isSuperAdminUser(user) : false);
+  if (!staffContext && !isSuper) return NextResponse.json({message:"Restaurant or staff access inactive"},{status:403});
   const cookieStore = await cookies();
   const impersonateCookie = cookieStore.get("od_impersonate_resto")?.value;
   let impersonating: { id: string; name: string; ownerEmail: string } | null = null;
@@ -578,7 +579,7 @@ export async function GET() {
     ...rawProfile,
     role: normalizedUserRole,
     permissions:
-      rawProfile.permissions ||
+      staffContext?.permissions || rawProfile.permissions ||
       getStaffPermissions(rawProfile.id || user?.id || "staff", normalizedUserRole),
   };
 

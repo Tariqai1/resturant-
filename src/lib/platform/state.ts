@@ -359,32 +359,17 @@ export function clearBroadcast(): void {
   }
 }
 
-export function getActivities(limit = 100): SuperAdminActivityItem[] {
-  const state = getPlatformState();
-  return [...state.activities]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, limit);
+export async function getActivities(limit = 100, action?: string | null): Promise<SuperAdminActivityItem[]> {
+  let query = createAdminClient().from("platform_admin_events").select("id,created_at,event");
+  if (action && action !== "all") query = query.eq("event->>action", action);
+  const {data,error} = await query.order("created_at",{ascending:false}).limit(limit);
+  if (error) throw new Error("Activity history unavailable");
+  return data.map(row => ({ ...row.event, id:row.id, createdAt:row.created_at }));
 }
 
-export function logActivity(
-  entry: Omit<SuperAdminActivityItem, "id" | "createdAt">
-): SuperAdminActivityItem {
-  const state = getPlatformState();
-  const newActivity: SuperAdminActivityItem = {
-    ...entry,
-    id: "act-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
-    createdAt: new Date().toISOString(),
-  };
-
-  // Prepend activity
-  state.activities.unshift(newActivity);
-  // Cap history at 500 records
-  if (state.activities.length > 500) {
-    state.activities = state.activities.slice(0, 500);
-  }
-
-  savePlatformState(state);
-  return newActivity;
+export async function logActivity(entry: Omit<SuperAdminActivityItem, "id" | "createdAt">) {
+  const {error} = await createAdminClient().from("platform_admin_events").insert({event:entry});
+  if (error) console.error("Unable to record platform activity",error.code);
 }
 
 export function isRestaurantArchived(restaurantId: string): boolean {

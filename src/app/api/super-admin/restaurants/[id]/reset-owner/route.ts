@@ -50,6 +50,7 @@ export async function POST(
       .eq("id", restaurantId)
       .single();
 
+    if (newPassword && newPassword.length < 8) return NextResponse.json({ok:false,message:"Password must contain at least 8 characters"},{status:400});
     const results: string[] = [];
 
     // 2. Update PIN if requested
@@ -145,7 +146,7 @@ export async function POST(
     }
 
     if (results.length > 0) {
-      logActivity({
+      await logActivity({
         action: "RESET_CREDENTIALS",
         actorEmail: authCheck.user?.email || "super-admin",
         targetId: restaurantId,

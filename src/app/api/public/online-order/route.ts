@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     // 1. Verify Restaurant & Online Ordering Status
     const { data: restaurant } = await admin
       .from("restaurants")
-      .select("id, name")
+      .select("id, name, subscription_status, online_ordering_enabled")
       .eq("id", restaurantId)
       .maybeSingle();
 
@@ -90,11 +90,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Restaurant not found." }, { status: 404 });
     }
 
+    if (restaurant.subscription_status !== "active") return NextResponse.json({message:"Ordering is paused."},{status:403});
     const fallbackSettings = getDeliverySettings(restaurantId);
-    const isOnlineEnabled =
+    const isOnlineEnabled = restaurant.online_ordering_enabled ?? (
       typeof fallbackSettings.onlineOrderingEnabled === "boolean"
         ? fallbackSettings.onlineOrderingEnabled
-        : true;
+        : true);
 
     if (!isOnlineEnabled) {
       return NextResponse.json(

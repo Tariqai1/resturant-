@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     // 1. Verify Table Token
     const { data: table, error: tableError } = await admin
       .from("restaurant_tables")
-      .select("id, restaurant_id, table_number, status, cleaning_order_id")
+      .select("id, restaurant_id, table_number, status, cleaning_order_id, restaurants(subscription_status)")
       .eq("qr_token", token.trim())
       .maybeSingle();
 
@@ -61,6 +61,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Table not found or invalid token." }, { status: 404 });
     }
 
+    if ((table.restaurants as unknown as {subscription_status:string} | null)?.subscription_status !== "active") {
+      return NextResponse.json({message:"Ordering is paused for this restaurant."},{status:403});
+    }
     if(table.cleaning_order_id) return NextResponse.json({message:"This table is being cleaned. Please ask your waiter."},{status:409});
     // 2. Fetch authoritative menu prices from database
     const itemIds = items

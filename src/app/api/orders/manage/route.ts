@@ -23,7 +23,7 @@ async function getCallerPermissions() {
     isSuper: staff.isSuperAdmin,
     restaurantId: staff.restaurantId,
     isOwnerOrManager,
-    canEdit: isOwnerOrManager || perms.canEditOrders || ["waiter", "captain"].includes(staff.role),
+    canEdit: isOwnerOrManager || perms.canEditOrders,
     canDelete: isOwnerOrManager || perms.canDeleteOrders,
   };
 }

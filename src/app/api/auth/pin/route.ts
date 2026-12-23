@@ -1,3 +1,4 @@
+import { savedPermissions, type OrderFlags } from "@/lib/auth/order-permissions";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -168,7 +169,7 @@ export async function POST(request: NextRequest) {
 
     const admin = createAdminClient();
 
-    let matchedStaff: {
+    let matchedStaff: OrderFlags & {
       id: string;
       name: string;
       role: string;
@@ -180,7 +181,7 @@ export async function POST(request: NextRequest) {
     if (staffId) {
       const { data: staffMember } = await admin
         .from("staff_users")
-        .select("id, name, role, restaurant_id, pin_hash, is_active")
+        .select("id, name, role, restaurant_id, can_edit_orders, can_delete_orders, pin_hash, is_active")
         .eq("id", staffId)
         .maybeSingle();
 
@@ -212,7 +213,7 @@ export async function POST(request: NextRequest) {
       if (targetRestoId) {
         const { data: restoStaff } = await admin
           .from("staff_users")
-          .select("id, name, role, restaurant_id, pin_hash")
+          .select("id, name, role, restaurant_id, can_edit_orders, can_delete_orders, pin_hash")
           .eq("restaurant_id", targetRestoId)
           .eq("is_active", true);
 
@@ -233,7 +234,7 @@ export async function POST(request: NextRequest) {
       if (!matchedStaff) {
         const { data: allActiveStaff } = await admin
           .from("staff_users")
-          .select("id, name, role, restaurant_id, pin_hash")
+          .select("id, name, role, restaurant_id, can_edit_orders, can_delete_orders, pin_hash")
           .eq("is_active", true);
 
         if (allActiveStaff && allActiveStaff.length > 0) {
@@ -257,13 +258,15 @@ export async function POST(request: NextRequest) {
     // Retrieve restaurant owner email and metadata to establish Supabase session
     const { data: restaurant } = await admin
       .from("restaurants")
-      .select("owner_email, gstin")
+      .select("owner_email, gstin, subscription_status")
       .eq("id", matchedStaff.restaurant_id)
       .single();
 
     if (!restaurant?.owner_email) {
       return NextResponse.json({ message: "Restaurant account configuration error" }, { status: 500 });
     }
+
+    if (restaurant.subscription_status !== "active") return NextResponse.json({message:"Restaurant subscription is inactive"},{status:403});
 
     // Generate authenticated Supabase session using magiclink OTP
     const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
@@ -295,7 +298,7 @@ export async function POST(request: NextRequest) {
     }
 
     const rawRole = (matchedStaff.role === "staff" ? "waiter" : matchedStaff.role || "").toLowerCase();
-    const permissions = getStaffPermissions(matchedStaff.id, rawRole);
+    const permissions = savedPermissions(matchedStaff, getStaffPermissions(matchedStaff.id, rawRole));
     const effectiveRole = (metaRole || permissions.assignedRole || rawRole).toLowerCase();
     const redirectPath =
       effectiveRole === "kitchen" || effectiveRole === "chef" || effectiveRole === "cook"

@@ -1,3 +1,4 @@
+import { savedPermissions, type OrderFlags } from "./order-permissions";
 import { cookies } from "next/headers";
 import { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,7 +22,7 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
   // Only overlap read-only lookups within this request. Never cache permissions across users.
   const directLogin = user?.id && !cookieStore.has("od_active_staff") && !cookieStore.has("od_impersonate_resto");
   const lookup = (userId: string) => admin.from("staff_users")
-    .select("id, name, role, restaurant_id, restaurants(name)")
+    .select("id, name, role, restaurant_id, can_edit_orders, can_delete_orders, is_active, restaurants(name,subscription_status)")
     .eq("auth_user_id", userId)
     .maybeSingle();
   const [isSuper, directStaff] = await Promise.all([
@@ -72,7 +73,7 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
   }
 
   let restaurantName: string | undefined;
-  let staffRecord: {
+  let staffRecord: OrderFlags & {
     id: string;
     name: string;
     role: string;
@@ -83,7 +84,7 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
   if (activeStaffFromCookie?.id && activeStaffFromCookie?.restaurant_id) {
     const { data, error } = await admin
       .from("staff_users")
-      .select("id, name, role, restaurant_id, restaurants(name)")
+      .select("id, name, role, restaurant_id, can_edit_orders, can_delete_orders, is_active, restaurants(name,subscription_status)")
       .eq("id", activeStaffFromCookie.id)
       .eq("restaurant_id", activeStaffFromCookie.restaurant_id)
       .eq("is_active", true)
@@ -92,6 +93,7 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
     // PIN sessions use the owner's Supabase login. Keep the staff identity separate.
     if (error) onLookupFailure?.();
     if (!data) return null;
+    if ((data.restaurants as unknown as {subscription_status:string} | null)?.subscription_status !== "active") return null;
     staffRecord = data;
     restaurantName = (data.restaurants as unknown as { name: string } | null)?.name;
   }
@@ -101,7 +103,8 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
     const { data, error } = directStaff ?? await lookup(user.id);
     if (error && onLookupFailure) { onLookupFailure(); return null; }
     if (data) {
-      const restaurant = data.restaurants as unknown as {name:string} | null;
+      const restaurant = data.restaurants as unknown as {name:string;subscription_status:string} | null;
+      if (!data.is_active || restaurant?.subscription_status !== "active") return null;
       restaurantName = restaurant?.name;
       staffRecord = data;
     }
@@ -113,7 +116,8 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
     const { data: restaurant } = await admin
       .from("restaurants")
       .select("id, name")
-      .ilike("owner_email", cleanEmail)
+      .eq("owner_email", cleanEmail)
+      .eq("subscription_status","active")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -123,12 +127,13 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
       // Find or treat as owner of this restaurant
       const { data: ownerStaff } = await admin
         .from("staff_users")
-        .select("id, name, role, restaurant_id, auth_user_id")
+        .select("id, name, role, restaurant_id, auth_user_id, is_active")
         .eq("restaurant_id", restaurant.id)
         .eq("role", "owner")
         .maybeSingle();
 
       if (ownerStaff) {
+        if (!ownerStaff.is_active) return null;
         staffRecord = ownerStaff;
         if (!ownerStaff.auth_user_id && user?.id) {
           await admin.from("staff_users").update({ auth_user_id: user.id }).eq("id", ownerStaff.id);
@@ -175,7 +180,7 @@ export async function resolveStaffContext(user?: User | null, onLookupFailure?: 
   }
 
   const effectiveRole = staffRecord.role === "staff" ? "waiter" : staffRecord.role;
-  const permissions = getStaffPermissions(staffRecord.id, effectiveRole);
+  const permissions = savedPermissions(staffRecord, getStaffPermissions(staffRecord.id, effectiveRole));
 
   return {
     user: user ?? null,
