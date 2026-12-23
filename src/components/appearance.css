@@ -112,3 +112,71 @@ body:has(.super-admin-dark,.super-admin-light,header .od-appearance) .od-mode-st
 @media screen {
  html[data-appearance] .min-h-screen.bg-slate-950 thead {background:var(--od-card);color:var(--od-muted)}
 }
+
+/* Shared owner lists keep every action reachable at phone widths. */
+.od-records th[tabindex]:focus-visible,
+.od-records button:focus-visible,
+.od-records input:focus-visible { outline: 3px solid #0d9488; outline-offset: -3px }
+.od-records [aria-expanded=true] {background:var(--od-surface,#f1f5f9)}
+@media screen and (max-width:639px) {
+  .od-records .record-scroll { overflow:visible; min-height:0 }
+  .od-records table, .od-records thead, .od-records tbody { display:block; min-width:0; width:100% }
+  .od-records thead {position:static}
+  .od-records thead tr { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:8px }
+  .od-records thead th {width:auto!important; padding:8px; font-size:11px; min-height:38px; display:flex; align-items:center}
+  .od-records thead th:not([tabindex]):not(:has(input)) { position:absolute; clip-path:inset(50%); width:1px!important; height:1px; min-height:0; padding:0 }
+  .od-records thead th[tabindex] {border:1px solid var(--od-edge,#dbe3ec); border-radius:9px}
+  .od-records thead th:has(input)::after {content:"Select page";margin-left:8px}
+  .od-records tbody tr { display:flex; flex-direction:column; padding:12px 14px; border-bottom:5px solid var(--od-surface,#edf2f7) }
+  .od-records tbody tr:last-child {border-bottom:0}
+  .od-records tbody tr td { display:block; padding:6px 0; width:100%; min-width:0; overflow-wrap:anywhere; text-align:left }
+  .od-records tbody tr td[data-field] {display:grid; grid-template-columns:minmax(70px,30%) minmax(0,1fr); align-items:center; gap:10px}
+  .od-records td[data-field]::before {content:attr(data-field);font-weight:600;font-size:12px;color:var(--od-muted,#526177)}
+  .od-records td[data-field]> * {min-width:0;max-width:100%;width:fit-content;white-space:normal}
+  .od-records td[data-field] .truncate {white-space:normal;overflow-wrap:anywhere}
+  .od-records tbody tr td.record-actions {text-align:right}
+  .od-records .record-actions > div.absolute {position:relative;inset:auto;width:100%}
+  .od-records button {min-height:40px}
+  .od-records input[type=checkbox] {width:20px;height:20px}
+  .od-records > div:last-child, .od-records > div:last-child > div {flex-wrap:wrap;justify-content:center}
+  .od-records > div:last-child {padding-inline:10px}
+  .od-records .record-scroll:first-child {padding:0}
+  .od-header-popover {position:fixed; top:calc(100% + 6px); left:10px; right:10px; width:auto;max-width:none;max-height:calc(100dvh - 100px);overflow-y:auto}
+  .od-modal-layer input:not([type=checkbox],[type=radio]), .od-modal-layer textarea, .od-modal-layer select {font-size:16px}
+  .od-modal-layer button[aria-label="Close dialog"] {width:44px;height:44px}
+  .od-modal-layer .od-dialog-panel {max-height:calc(100dvh - 32px - env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .od-records tbody tr:focus-within {transition:background-color 150ms ease-out}
+  .od-header-popover,.od-dialog-panel {animation:od-enter 160ms ease-out}
+}
+@media screen {
+  html[data-appearance=dark] .min-h-screen[class*="FAF8F2"] {background:var(--od-surface);color:var(--od-ink)}
+  html[data-appearance=dark] .min-h-screen[class*="FAF8F2"] ul {color:var(--od-ink)}
+  html[data-appearance=dark] .min-h-screen.bg-slate-50 :is(.text-slate-400,.text-gray-400) {color:#afc1d9}
+  html[data-appearance=light] .min-h-screen.bg-slate-50 :is(.text-slate-400,.text-gray-400) {color:#52657a}
+  html[data-appearance=light] .platform-signin .shadow-2xl {background:white;box-shadow:0 15px 42px #13253c18}
+  .platform-signin input {min-height:46px;font-size:16px}
+  .platform-signin .signin-links {flex-wrap:wrap;gap:12px}
+  .od-appearance:focus-visible {outline:3px solid #0d9488;outline-offset:2px}
+}
+
+@media screen {
+  .super-admin-light .platform-mobile-header {background:#fff!important;border-color:#d5dfeb!important}
+  .super-admin-light .platform-mobile-header a {color:#21344d!important}
+  .super-admin-light #fleet-metrics :is(.text-emerald-400,.text-green-400) {color:#006747!important}
+  .super-admin-light #fleet-metrics .text-blue-400 {color:#184d99!important}
+  .super-admin-light #fleet-metrics .text-amber-400 {color:#914800!important}
+  .platform-mobile-header :is(button,a) {min-width:40px;min-height:40px;display:grid;place-items:center}
+  .platform-mobile-header>div {gap:6px}
+  .platform-mobile-header>div:first-child {min-width:0}
+  .platform-mobile-header>div:last-child {flex-shrink:0}
+  .od-records td[data-field] :where(a,button) {overflow-wrap:normal}
+}
+@media (max-width:400px) {
+  .platform-mobile-header {padding-inline:10px}
+  .platform-mobile-header>div:first-child>div>div:first-child {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #fleet-metrics {animation:od-enter 180ms ease-out}
+}

@@ -263,6 +263,7 @@ export default function SuperAdminPage() {
   const [selectedRestoIds, setSelectedRestoIds] = useState<string[]>([]);
 
   // Mobile Pro Drawer State
+  const [metricsOpen, setMetricsOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const fetchData = useCallback(() => {
@@ -1693,7 +1694,7 @@ export default function SuperAdminPage() {
       </aside>
 
       {/* Mobile Top Header (lg:hidden) */}
-      <header className="lg:hidden border-b border-[#26201B] bg-[#181410]/95 backdrop-blur-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between shrink-0">
+      <header className="platform-mobile-header lg:hidden border-b border-[#26201B] bg-[#181410]/95 backdrop-blur-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -1930,7 +1931,12 @@ export default function SuperAdminPage() {
         )}
 
         {activeTab!=="overview"&&(
-        <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <>
+        <button type="button" className="md:hidden flex items-center justify-between min-h-11 w-full px-3 rounded-xl border text-sm font-semibold"
+          aria-expanded={metricsOpen} aria-controls="fleet-metrics" onClick={() => setMetricsOpen(open => !open)}>
+          Platform totals <span aria-hidden="true">{metricsOpen ? "−" : "+"}</span>
+        </button>
+        <section id="fleet-metrics" className={`${metricsOpen ? "grid" : "hidden"} md:grid grid-cols-1 md:grid-cols-4 gap-4`}>
           {/* Metric 1: Platform GMV */}
           <div className="bg-[#1A1612] border border-[#2A231D] rounded-xl p-5 shadow-sm hover:border-[#3D332B] transition-all">
             <div className="flex items-center justify-between text-xs font-mono text-[#8C8275] mb-2 uppercase tracking-wider">
@@ -2001,7 +2007,7 @@ export default function SuperAdminPage() {
               </div>
             </div>
           </div>
-        </section>)}
+        </section></>)}
 
           {/* Modern Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#26201B]">

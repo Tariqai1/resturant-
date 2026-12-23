@@ -66,7 +66,7 @@ export default function AdminModal({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${widthClass} max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200 z-10 overflow-hidden animate-in zoom-in-95 duration-150`}
+        className={`od-dialog-panel relative w-full ${widthClass} max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200 z-10 overflow-hidden animate-in zoom-in-95 duration-150`}
       >
         {/* Header */}
         <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">

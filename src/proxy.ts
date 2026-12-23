@@ -40,6 +40,7 @@ export async function proxy(request: NextRequest) {
   const isSuperAdminLoginPage = pathname === "/super-admin/login";
   const isSetupPage = pathname === "/setup";
   const isEnterPage = pathname === "/enter";
+  const isPolicyPage = pathname === "/privacy" || pathname === "/terms";
   const isCustomerTableRoute = pathname.startsWith("/table/");
   const isCustomerOnlineRoute = pathname.startsWith("/r/");
   const isPublicApi =
@@ -69,7 +70,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // FAST PATH: If route is purely public (guest APIs, table QR, online store, setup), bypass auth call entirely
-  if (isPublicApi || isSetupPage || isEnterPage || isCustomerTableRoute || isCustomerOnlineRoute) {
+  if (isPublicApi || isSetupPage || isEnterPage || isPolicyPage || isCustomerTableRoute || isCustomerOnlineRoute) {
     return response;
   }
 

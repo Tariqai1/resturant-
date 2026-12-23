@@ -128,9 +128,9 @@ export default function AdminDataTable<T extends Record<string, any>>({
     paginatedData.every((row, i) => selectedKeys.includes(getRowKey(row, i)));
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+    <div className="od-records bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
       {/* Table Container with Horizontal Scroll */}
-      <div className="overflow-x-auto min-h-[300px]">
+      <div className="record-scroll overflow-x-auto min-h-[300px]">
         <table className="w-full min-w-[700px] text-left border-collapse text-xs sm:min-w-full">
           {/* Sticky Table Header */}
           <thead className="bg-slate-50/80 border-b border-slate-200 sticky top-0 z-10 backdrop-blur-xs">
@@ -139,7 +139,7 @@ export default function AdminDataTable<T extends Record<string, any>>({
                 <th className="py-3.5 pl-4 pr-2 w-10">
                   <input
                     type="checkbox"
-                    checked={isAllSelected}
+                    aria-label="Select all rows on this page" checked={isAllSelected}
                     onChange={handleSelectAll}
                     className="rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer w-4 h-4"
                   />
@@ -149,6 +149,15 @@ export default function AdminDataTable<T extends Record<string, any>>({
                 <th
                   key={`${col.key}-${colIdx}`}
                   style={{ width: col.width }}
+                  scope="col"
+                  tabIndex={col.sortable ? 0 : undefined}
+                  aria-sort={col.sortable ? sortKey === col.key ? sortDirection === "asc" ? "ascending" : "descending" : "none" : undefined}
+                  onKeyDown={event => {
+                    if (col.sortable && (event.key === "Enter" || event.key === " ")) {
+                      event.preventDefault();
+                      handleSort(col.key, true);
+                    }
+                  }}
                   onClick={() => handleSort(col.key, col.sortable)}
                   className={`py-3.5 px-4 font-semibold text-slate-600 tracking-wider uppercase text-[11px] select-none ${
                     col.align === "right"
@@ -274,7 +283,7 @@ export default function AdminDataTable<T extends Record<string, any>>({
                       <td className="py-3.5 pl-4 pr-2">
                         <input
                           type="checkbox"
-                          checked={isSelected}
+                          aria-label={`Select row ${startIndex + index + 1}`} checked={isSelected}
                           onChange={() => handleSelectRow(rowKey)}
                           className="rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer w-4 h-4"
                         />
@@ -283,6 +292,7 @@ export default function AdminDataTable<T extends Record<string, any>>({
                     {columns.map((col, colIdx) => (
                       <td
                         key={`${col.key}-${colIdx}`}
+                        data-field={col.header}
                         className={`py-3.5 px-4 text-slate-700 ${
                           col.align === "right"
                             ? "text-right"
@@ -299,9 +309,11 @@ export default function AdminDataTable<T extends Record<string, any>>({
                       </td>
                     ))}
                     {actions && actions.length > 0 && (
-                      <td className="py-3.5 px-4 text-right relative">
+                      <td className="record-actions py-3.5 px-4 text-right relative">
                         <button
                           type="button"
+                          aria-label={`Actions for row ${startIndex + index + 1}`}
+                          aria-expanded={openActionRowId === rowKey}
                           onClick={() =>
                             setOpenActionRowId(
                               openActionRowId === rowKey ? null : rowKey

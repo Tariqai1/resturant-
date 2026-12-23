@@ -241,7 +241,7 @@ export default function AdminHeader({
                 className="fixed inset-0 z-20"
                 onClick={() => setShowSoundMenu(false)}
               />
-              <div className="absolute right-0 top-11 z-30 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-2.5 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="od-header-popover absolute right-0 top-11 z-30 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-2.5 text-xs animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-2 py-1.5 border-b border-slate-100 mb-1 flex items-center justify-between">
                   <span className="font-bold text-slate-900">Floor Audio Chimes</span>
                   <span
@@ -325,7 +325,7 @@ export default function AdminHeader({
                 className="fixed inset-0 z-20"
                 onClick={() => setShowNotifications(false)}
               />
-              <div className="absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-4 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="od-header-popover absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-4 text-xs animate-in fade-in zoom-in-95 duration-100">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <span className="font-bold text-slate-900">Notifications</span>
                   <span className="text-[10px] text-emerald-700 font-semibold cursor-pointer">
