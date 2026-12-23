@@ -8,6 +8,7 @@ import { dishSource } from "@/lib/dish-flow";
 import { safeSetTableStatus } from "@/lib/tables/table-status";
 
 type KitchenAnalyticsCache = {
+  ticketState: string;
   expiresAt: number;
   todayTotal: number;
   todayCompleted: number;
@@ -47,13 +48,12 @@ export async function GET() {
     const restoId = staffContext.restaurantId;
     const now = Date.now();
     let analyticsData = kitchenAnalyticsCache.get(restoId);
-    const refreshStats = !analyticsData || analyticsData.expiresAt <= now;
     const todayStart = new Date(now);
     todayStart.setHours(0, 0, 0, 0);
     const sevenDaysAgo = new Date(todayStart);
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    // Fresh tickets on every request. Only historical aggregates use the 3-minute cache.
+    // Never cache the live ticket list.
     const tickets = admin
       .from("orders")
       .select(`
@@ -82,20 +82,21 @@ export async function GET() {
       .eq("restaurant_id", staffContext.restaurantId)
       .eq("status", "open")
       .order("opened_at", { ascending: true });
-    const [{data: orders, error}, history] = await Promise.all([
-      tickets,
-      refreshStats
-        ? admin.from("orders")
-            .select("status,opened_at,order_items(qty,item_status)")
-            .eq("restaurant_id", restoId)
-            .gte("opened_at", sevenDaysAgo.toISOString())
-            .order("opened_at", {ascending:false})
-        : Promise.resolve(null),
-    ]);
+    const { data: orders, error } = await tickets;
     if (error) throw error;
-    if (!analyticsData || refreshStats) {
-      const recentOrdersData = history?.data;
-      const recentOrders = recentOrdersData || [];
+    // Include served quantities and open ticket IDs so service and checkout
+    // invalidate the counters without reloading seven days on every poll.
+    const ticketState = JSON.stringify([todayStart.getTime(), (orders ?? []).map(order => [
+      order.id,
+      order.order_items.map(item => [item.id, item.qty, item.item_status === "served"]),
+    ])]);
+    if (!analyticsData || analyticsData.expiresAt <= now || analyticsData.ticketState !== ticketState) {
+      const history = await admin.from("orders")
+        .select("status,opened_at,order_items(qty,item_status)")
+        .eq("restaurant_id", restoId)
+        .gte("opened_at", sevenDaysAgo.toISOString())
+        .order("opened_at", { ascending: false });
+      const recentOrders = history.data ?? [];
 
       // Calculate Today stats
       const todayOrders = recentOrders.filter((o) => new Date(o.opened_at) >= todayStart);
@@ -159,7 +160,8 @@ export async function GET() {
       });
 
       analyticsData = {
-        expiresAt: now + 3 * 60 * 1000, // 3 minutes TTL
+        ticketState,
+        expiresAt: now + 30_000,
         todayTotal,
         todayCompleted,
         todayDishes,
