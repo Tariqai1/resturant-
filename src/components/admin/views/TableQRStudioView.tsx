@@ -1,5 +1,6 @@
 "use client";
 
+import QRCode from "qrcode";
 import React, { useState } from "react";
 import AdminButton from "../ui/AdminButton";
 import AdminBadge from "../ui/AdminBadge";
@@ -21,20 +22,52 @@ export default function TableQRStudioView({
   tables,
   restaurantName = "Order Desk",
 }: TableQRStudioViewProps) {
-  const [selectedTable, setSelectedTable] = useState<TableItem>(tables[0] || {
-    id: "t-1",
-    table_number: "1",
-    qr_token: "tbl_demo_1",
-    status: "available",
-  });
+  const [selectedId, setSelectedId] = useState("");
+  const selectedTable = tables.find(t => t.id === selectedId) ?? tables[0];
+  const [copyStatus, setCopyStatus] = useState("");
+  const [image, setImage] = useState({ url: "", png: "" });
   const [accentColor, setAccentColor] = useState<string>("#7c3aed"); // Purple
 
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://orderdesk.app";
-  const tableUrl = `${baseUrl}/table/${selectedTable.qr_token}`;
-  const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(
-    tableUrl
-  )}&margin=10`;
+  const urlFor = (table: TableItem) => window.location.origin + "/table/" + encodeURIComponent(table.qr_token);
+  const tableUrl = typeof window !== "undefined" && selectedTable?.qr_token ? urlFor(selectedTable) : "";
+  const qrApiUrl = image.url === tableUrl ? image.png : "";
+  React.useEffect(() => {
+    let active = true;
+    if (tableUrl) QRCode.toDataURL(tableUrl, { width: 800, margin: 4 })
+      .then(png => { if (active) setImage({ url: tableUrl, png }); })
+      .catch(() => { if (active) setImage({ url: tableUrl, png: "" }); });
+    return () => { active = false; };
+  }, [tableUrl]);
 
+  async function printAll() {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;left:-9999px;width:800px;height:1100px";
+    document.body.append(frame);
+    try {
+      const doc = frame.contentDocument!;
+      const style = doc.createElement("style");
+      style.textContent = "body{font:18px sans-serif;text-align:center}section{display:inline-block;width:46%;break-inside:avoid;margin:1%;border:2px solid " + accentColor + "}img{width:85%}";
+      doc.head.append(style);
+      for (const table of tables) {
+        if (!table.qr_token) throw Error("Missing table token");
+        const stand = doc.createElement("section");
+        const title = doc.createElement("h2");
+        title.textContent = restaurantName + " · Table " + table.table_number;
+        const qr = doc.createElement("img");
+        qr.src = await QRCode.toDataURL(urlFor(table), { width: 800, margin: 4 });
+        stand.append(title, qr);
+        doc.body.append(stand);
+        await qr.decode();
+      }
+      frame.contentWindow!.onafterprint = () => frame.remove();
+      frame.contentWindow!.print();
+    } catch {
+      frame.remove();
+      alert("Unable to prepare all QR codes. Check table links and retry.");
+    }
+  }
+
+  if (!selectedTable) return <p>Add a table to generate its QR code.</p>;
   return (
     <div className="space-y-6">
       {/* Studio Header */}
@@ -57,7 +90,7 @@ export default function TableQRStudioView({
             variant="primary"
             size="sm"
             leftIcon="fa-print"
-            onClick={() => window.print()}
+            onClick={printAll}
           >
             Print All Table Stands
           </AdminButton>
@@ -79,7 +112,7 @@ export default function TableQRStudioView({
               <button
                 key={tbl.id}
                 type="button"
-                onClick={() => setSelectedTable(tbl)}
+                onClick={() => { setSelectedId(tbl.id); setCopyStatus(""); }}
                 className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                   selectedTable.id === tbl.id
                     ? "border-purple-600 bg-purple-50 text-purple-900 font-extrabold ring-2 ring-purple-200"
@@ -160,11 +193,11 @@ export default function TableQRStudioView({
 
             {/* QR Image */}
             <div className="p-3 bg-white border-2 border-slate-900 rounded-2xl inline-block shadow-inner">
-              <img
+              {qrApiUrl ? <img
                 src={qrApiUrl}
                 alt={`QR code for Table ${selectedTable.table_number}`}
                 className="w-48 h-48 object-contain rounded-lg"
-              />
+              /> : <p>{image.url === tableUrl ? "QR unavailable" : "Generating QR…"}</p>}
             </div>
 
             <div className="space-y-1">
@@ -180,9 +213,9 @@ export default function TableQRStudioView({
 
           <div className="mt-5 flex items-center gap-3">
             <a
-              href={qrApiUrl}
+              href={qrApiUrl || undefined}
               download={`Table-${selectedTable.table_number}-QR.png`}
-              target="_blank"
+
               rel="noreferrer"
               className="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-xs flex items-center gap-2"
             >
@@ -191,11 +224,15 @@ export default function TableQRStudioView({
             </a>
             <button
               type="button"
-              onClick={() => alert(`Copied table QR link: ${tableUrl}`)}
+              disabled={!tableUrl}
+              onClick={async () => {
+                try { await navigator.clipboard.writeText(tableUrl); setCopyStatus("Link copied"); }
+                catch { window.prompt("Copy this link", tableUrl); }
+              }}
               className="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
             >
               <i className="fa-solid fa-link" />
-              <span>Copy Link</span>
+              <span aria-live="polite">{copyStatus || "Copy Link"}</span>
             </button>
           </div>
         </div>
