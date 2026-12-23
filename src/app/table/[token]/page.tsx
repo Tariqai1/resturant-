@@ -1330,7 +1330,6 @@ export default function CustomerTableOrderingPage({
       )}
 
       {offline && <div role="status" className="sticky top-0 z-50 bg-amber-100 p-3 text-center text-amber-950">Offline · Live updates paused. Keep this tab open to retain your cart.</div>}
-      {activeOrder?.order_items.some(it=>it.item_status==="ready") && <div role="status" className="bg-emerald-50 p-3 text-center text-emerald-900">Your food is ready for waiter pickup.</div>}
       {activeOrder && activeOrder.order_items.length > 0 && (
         <div id="dining-progress" style={{scrollMarginTop:90}}><TableCompactStatus
           activeOrder={activeOrder}

@@ -61,7 +61,7 @@ export function PickupQueue({dishes,serve}:{dishes:Ready[];serve:(id:string)=>Pr
  const [saving,set]=useState<string[]>([]);
  if(!dishes.length)return null;
  return <section aria-live="polite" className="station-pickup">
- <h2>Ready for pickup <span>{dishes.reduce((n,d)=>n+d.item.qty,0)} items</span></h2>
+ <h2>Ready for pickup <span>{dishes.reduce((n,d)=>n+d.item.qty,0)} {dishes.length === 1 && dishes[0].item.qty === 1 ? "item" : "items"}</span></h2>
  {dishes.map(({item,table})=><div key={item.id}><div><small>Table {table||"—"}</small><strong>{item.qty} × {item.menu_items?.name||"Dish"}</strong></div>
  <button data-testid={"serve-"+item.id} disabled={saving.includes(item.id)} onClick={async()=>{
  set(ids=>[...ids,item.id]);try{await serve(item.id)}finally{set(ids=>ids.filter(id=>id!==item.id))}

@@ -15,13 +15,14 @@ interface TableCompactStatusProps {
 const STEPS = [
   { key: "placed", label: "Received", icon: "fa-check" },
   { key: "preparing", label: "Cooking", icon: "fa-fire" },
+  { key: "ready", label: "Ready", icon: "fa-bell" },
   { key: "served", label: "Served", icon: "fa-utensils" },
 ] as const;
 
 function getActiveIndex(stage: OrderStage, pending: boolean): number {
   if (pending) return 0;
   if (stage === "preparing") return 1;
-  if (stage === "served") return 2;
+  if (stage === "served") return 3;
   return 0;
 }
 
@@ -35,7 +36,9 @@ export default function TableCompactStatus({
 
   if (!activeOrder || !activeOrder.order_items?.length) return null;
 
-  const activeIdx = getActiveIndex(activeStage, isApprovalPending);
+  const readyCount = activeOrder.order_items.filter(item => item.item_status === "ready").length;
+  const ready = !isApprovalPending && readyCount > 0 && activeOrder.order_items.every(item => ["ready", "served"].includes(item.item_status));
+  const activeIdx = ready ? 2 : getActiveIndex(activeStage, isApprovalPending);
   const itemCount = activeOrder.order_items.reduce((n,item)=>n+item.qty,0);
   const total = activeOrder.order_items.reduce(
     (s, it) => s + Number(it.unit_price) * Number(it.qty),
@@ -44,12 +47,14 @@ export default function TableCompactStatus({
 
   const statusText = isApprovalPending
     ? "Verifying with captain..."
+    : ready ? "Ready for waiter pickup"
+    : readyCount ? "Some dishes ready for pickup"
     : activeStage === "preparing"
     ? remainingMinutesText
       ? `Cooking · ${remainingMinutesText}`
       : "Cooking your food..."
     : activeStage === "served"
-    ? "Your food is ready!"
+    ? "Food served"
     : "Order received";
 
   return (
@@ -65,7 +70,7 @@ export default function TableCompactStatus({
           setExpanded((p) => !p);
         }}
       >
-        {/* 3-Step Progress */}
+        {/* 4-Step Progress */}
         <div className="flex items-center justify-between mb-2.5">
           {STEPS.map((step, i) => {
             const done = i < activeIdx;
@@ -80,7 +85,7 @@ export default function TableCompactStatus({
                         : active
                         ? "bg-amber-500 text-white shadow-md"
                         : "bg-stone-200 text-stone-600"
-                    } ${active && activeStage === "preparing" ? "animate-pulse" : ""}`}
+                    } ${active && activeIdx === 1 ? "animate-pulse" : ""}`}
                   >
                     {done?"✓":i+1}
                   </div>
@@ -108,7 +113,7 @@ export default function TableCompactStatus({
 
         {/* Status summary line */}
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>
+          <span role="status" className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>
             {statusText}
           </span>
           <span className="text-[11px] font-bold" style={{ color: "var(--ink)" }}>

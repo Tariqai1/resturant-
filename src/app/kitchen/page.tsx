@@ -104,13 +104,11 @@ export default function KitchenDisplayPage() {
     const handleFirstGesture = () => {
       unlockAudioContext();
       window.removeEventListener("click", handleFirstGesture);
-      window.removeEventListener("touchstart", handleFirstGesture);
     };
+    // Unlock after the tap commits so removing the banner cannot move its target.
     window.addEventListener("click", handleFirstGesture);
-    window.addEventListener("touchstart", handleFirstGesture);
     return () => {
       window.removeEventListener("click", handleFirstGesture);
-      window.removeEventListener("touchstart", handleFirstGesture);
     };
   }, [unlockAudioContext]);
 
