@@ -46,6 +46,20 @@ export default function AdminHeader({
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSoundMenu, setShowSoundMenu] = useState(false);
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    const close = () => {
+      setShowProfileMenu(false);
+      setShowNotifications(false);
+      setShowSoundMenu(false);
+    };
+    close();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [pageTitle]);
   const [soundMutedState, setSoundMutedState] = useState(false);
   const [snoozeMins, setSnoozeMins] = useState(0);
   const [isOnline, setIsOnline] = useState(true);
@@ -315,7 +329,7 @@ export default function AdminHeader({
             aria-label="Notifications" aria-expanded={showNotifications} className="w-9 h-9 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition-colors relative cursor-pointer"
           >
             <i className="fa-regular fa-bell text-sm" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-700 ring-2 ring-white" />
+            {!read && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-700 ring-2 ring-white" />}
           </button>
 
           {/* Notifications Dropdown */}
@@ -328,19 +342,19 @@ export default function AdminHeader({
               <div className="od-header-popover absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-4 text-xs animate-in fade-in zoom-in-95 duration-100">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <span className="font-bold text-slate-900">Notifications</span>
-                  <span className="text-[10px] text-emerald-700 font-semibold cursor-pointer">
-                    Mark all read
-                  </span>
+                  <button type="button" disabled={read} className="min-h-10 text-xs text-emerald-700 font-semibold" onClick={() => setRead(true)}>
+                    {read ? "Read" : "Mark all read"}
+                  </button>
                 </div>
                 <div className="py-3 space-y-2.5">
-                  <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 flex items-start gap-2.5">
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
                     <i className="fa-solid fa-fire text-emerald-700 mt-0.5 text-xs" />
                     <div>
                       <p className="font-semibold text-slate-800">
-                        Kitchen Dispatch Active
+                        {isOnline ? "Connected to network" : "Offline"}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        All POS terminals syncing live table updates.
+                        {isOnline ? "Refresh to check the latest table updates." : "Reconnect to receive table updates."}
                       </p>
                     </div>
                   </div>

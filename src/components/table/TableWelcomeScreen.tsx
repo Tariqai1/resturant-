@@ -168,7 +168,7 @@ export default function TableWelcomeScreen({
 
         return (
           <div
-            className="my-auto p-3.5 rounded-xl border bg-amber-50/80 border-amber-200/80 flex items-center justify-between shadow-xs select-none gap-2.5"
+            className="welcome-offer my-auto p-3.5 rounded-xl border bg-amber-50/80 border-amber-200/80 flex items-center justify-between shadow-xs select-none gap-2.5"
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <div className="w-8 h-8 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0 text-sm">
@@ -200,7 +200,7 @@ export default function TableWelcomeScreen({
           <span className="text-[11px] font-bold leading-tight" style={{ color: "var(--ink)" }}>
             Quick Order
           </span>
-          <span className="text-[9px] font-medium text-stone-400 mt-0.5">
+          <span className="text-[11px] font-medium text-stone-600 mt-0.5">
             Instant Catalog
           </span>
         </div>
@@ -213,7 +213,7 @@ export default function TableWelcomeScreen({
           <span className="text-[11px] font-bold leading-tight" style={{ color: "var(--ink)" }}>
             Live Prep
           </span>
-          <span className="text-[9px] font-medium text-stone-400 mt-0.5">
+          <span className="text-[11px] font-medium text-stone-600 mt-0.5">
             Kitchen Tracker
           </span>
         </div>
@@ -226,7 +226,7 @@ export default function TableWelcomeScreen({
           <span className="text-[11px] font-bold leading-tight" style={{ color: "var(--ink)" }}>
             Staff Call
           </span>
-          <span className="text-[9px] font-medium text-stone-400 mt-0.5">
+          <span className="text-[11px] font-medium text-stone-600 mt-0.5">
             Direct Buzzer
           </span>
         </div>

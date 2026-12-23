@@ -11,7 +11,7 @@ export default function EnterTableCodePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!code.trim()) return;
+    if (isLoading || !code.trim()) return;
 
     setIsLoading(true);
     setErrorMessage("");
@@ -38,12 +38,14 @@ export default function EnterTableCodePage() {
   }
 
   function handleDigitClick(digit: string) {
+    setErrorMessage("");
     if (code.length < 6) {
       setCode((prev) => prev + digit);
     }
   }
 
   function handleBackspace() {
+    setErrorMessage("");
     setCode((prev) => prev.slice(0, -1));
   }
 
@@ -79,26 +81,25 @@ export default function EnterTableCodePage() {
 
         {/* Input & Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <div
-              className="w-full py-3 px-4 rounded text-center tracking-[0.3em] font-receipt font-bold text-2xl"
-              style={{
-                backgroundColor: "var(--paper-dim)",
-                border: "1px solid var(--hairline)",
-                color: "var(--ink)",
-                minHeight: "56px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {code || <span style={{ color: "var(--ink-soft)" }}>_ _ _ _</span>}
-            </div>
-          </div>
+          <input
+            aria-label="Table code or number"
+            placeholder="_ _ _ _"
+            value={code}
+            onChange={event => {
+              setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 6));
+              setErrorMessage("");
+            }}
+            autoComplete="off"
+            autoCapitalize="characters"
+            enterKeyHint="go"
+            disabled={isLoading}
+            className="w-full py-3 px-4 rounded text-center tracking-[0.3em] font-receipt font-bold text-2xl"
+            style={{ backgroundColor: "var(--paper-dim)", border: "1px solid var(--hairline)", color: "var(--ink)", minHeight: "56px" }}
+          />
 
           {errorMessage && (
             <div
-              className="p-2.5 rounded text-xs text-center font-medium"
+              role="alert" className="p-2.5 rounded text-xs text-center font-medium"
               style={{
                 backgroundColor: "#FDF2F0",
                 color: "var(--brick)",
@@ -110,7 +111,7 @@ export default function EnterTableCodePage() {
           )}
 
           {/* Touch Number Pad for Mobile */}
-          <div className="grid grid-cols-3 gap-2 pt-2">
+          <fieldset disabled={isLoading} aria-label="Table keypad" className="grid grid-cols-3 gap-2 pt-2">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
               <button
                 key={d}
@@ -128,7 +129,7 @@ export default function EnterTableCodePage() {
             ))}
             <button
               type="button"
-              onClick={() => setCode("")}
+              onClick={() => { setCode(""); setErrorMessage(""); }}
               className="h-12 rounded text-xs font-semibold text-stone-500 hover:text-stone-800 transition-colors cursor-pointer"
               style={{
                 backgroundColor: "transparent",
@@ -160,7 +161,7 @@ export default function EnterTableCodePage() {
             >
               ⌫
             </button>
-          </div>
+          </fieldset>
 
           {/* Submit CTA */}
           <button

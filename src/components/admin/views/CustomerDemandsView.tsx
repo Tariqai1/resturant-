@@ -89,16 +89,16 @@ export default function CustomerDemandsView({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDE8E1] flex items-center gap-2.5">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 text-sm">
               <i className="fa-solid fa-magnifying-glass-chart" />
             </span>
             Customer Demand Insights
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700">
               AI Powered
             </span>
           </h2>
-          <p className="text-xs sm:text-sm text-[#A89F91] mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
             Real-time dishes & items requested by customers through the AI Waiter that are not currently on your menu.
           </p>
         </div>

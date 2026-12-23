@@ -180,3 +180,18 @@ body:has(.super-admin-dark,.super-admin-light,header .od-appearance) .od-mode-st
 @media (prefers-reduced-motion:no-preference) {
   #fleet-metrics {animation:od-enter 180ms ease-out}
 }
+
+@media screen {
+  html[data-appearance=dark] .min-h-screen.bg-slate-50 :is(.bg-slate-900,.bg-slate-800,.bg-slate-950) {
+    --color-slate-950:#020617; --color-slate-900:#0f172a; --color-slate-800:#1e293b;
+    --color-slate-700:#334155; --color-slate-300:#cbd5e1; --color-slate-200:#e2e8f0;
+  }
+  html[data-appearance=dark] .min-h-screen.bg-slate-50 .bg-purple-50 .text-slate-400 {color:#644298}
+  html[data-appearance=dark] .min-h-screen.bg-slate-50 .text-indigo-600:not(.bg-indigo-50) {color:#b5baff}
+  html[data-appearance=light] .min-h-screen.bg-slate-950 .text-cyan-400 {color:#075d73}
+  html[data-appearance=dark] .welcome-offer {background:#fef3c7}
+  html[data-appearance=dark] .diner-menu .welcome-offer .text-stone-900 {color:#302007}
+  html[data-appearance=dark] .diner-menu .bg-white .text-stone-600 {color:#c7d5e9}
+  .table-entry input:focus-visible {outline:3px solid #168273;outline-offset:2px}
+  .od-header-popover button:focus-visible {outline:2px solid #0d9488;outline-offset:1px}
+}
