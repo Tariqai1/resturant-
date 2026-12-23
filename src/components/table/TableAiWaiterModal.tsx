@@ -5,7 +5,7 @@ import "./guest-chat.css";
 import { menuImage } from "@/lib/menuImage";
 import React, { useState, useEffect, useRef } from "react";
 import { MenuItem, PortionType, CartMap, RestaurantFeatures, ActiveOrder } from "./TableTypes";
-import { triggerHaptic, getFoodEmoji } from "./tableUtils";
+import { triggerHaptic } from "./tableUtils";
 import { calculateGst } from "@/lib/billing/tax";
 
 interface TableAiWaiterModalProps {
@@ -248,7 +248,7 @@ export default function TableAiWaiterModal({
         [`${d.id}__full`]: (prev[`${d.id}__full`] || 0) + 1,
       }));
     });
-    setCartConfirmation(`${dishes.length} dishes added to your order`);
+    setCartConfirmation(`${dishes.length} dishes added to your cart`);
     setTimeout(() => setCartConfirmation(""), 2800);
     setAddedComboBatchId(batchKey);
     setTimeout(() => setAddedComboBatchId(null), 3000);
@@ -877,7 +877,7 @@ export default function TableAiWaiterModal({
                       const portion = selectedPortions[dish.id] || "full";
                       const qty = getDishQty(dish.id, portion);
                       const halfPrice = Number(dish.half_price) || Math.round(Number(dish.price) * 0.6);
-                      const foodEmoji = getFoodEmoji(dish.name, dish.is_veg);
+
                       return (
                         <div
                           key={dish.id}
@@ -903,7 +903,7 @@ export default function TableAiWaiterModal({
                             )}
 
                             <div className="min-w-0 flex-1">
-                              <h4 className="text-xs font-bold text-stone-900 truncate">
+                              <h4 className="text-sm font-bold text-stone-900 break-words">
                                 {dish.name}
                               </h4>
                               <p className="text-[10px] text-stone-500 line-clamp-1 mt-0.5">
@@ -917,33 +917,29 @@ export default function TableAiWaiterModal({
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            {dish.photo_url ? (
+                            {dish.photo_url && (
                               <img
                                 decoding="async" src={menuImage(dish.photo_url)}
                                 alt={dish.name}
-                                className="w-10 h-10 rounded-lg object-cover border border-stone-200"
+                                className="hidden min-[410px]:block w-10 h-10 rounded-lg object-cover border border-stone-200"
                               />
-                            ) : (
-                                <div className="w-10 h-10 rounded-lg bg-stone-100 flex items-center justify-center text-lg">
-                                {foodEmoji}
-                              </div>
                             )}
 
                             {qty === 0 ? (
                               <button
                                 type="button"
                                 onClick={() => handleAddDish(dish, portion)}
-                                className="h-8 px-3 rounded-lg text-[11px] font-semibold border border-emerald-700 text-emerald-800 bg-white hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
+                                aria-label={`Add ${dish.name} to cart`} className="h-11 px-3 rounded-lg text-xs font-semibold border border-emerald-700 text-emerald-800 bg-white hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
                               >
                                 <span>Add</span>
                                 <span className="text-sm leading-none">+</span>
                               </button>
                             ) : (
-                              <div className="h-8 flex items-center rounded-lg border border-emerald-700 bg-emerald-800 text-white overflow-hidden">
+                              <div className="h-11 flex items-center rounded-lg border border-emerald-700 bg-emerald-800 text-white overflow-hidden">
                                 <button
                                   type="button"
-                                  onClick={() => handleRemoveDish(dish, portion)}
-                                  className="w-6 h-full flex items-center justify-center font-bold text-sm hover:bg-emerald-700 cursor-pointer transition-colors"
+                                  aria-label={`Remove one ${dish.name}`} onClick={() => handleRemoveDish(dish, portion)}
+                                  className="w-9 h-full flex items-center justify-center font-bold text-sm hover:bg-emerald-700 cursor-pointer transition-colors"
                                 >
                                   −
                                 </button>
@@ -952,8 +948,8 @@ export default function TableAiWaiterModal({
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => handleAddDish(dish, portion)}
-                                  className="w-6 h-full flex items-center justify-center font-bold text-sm hover:bg-emerald-700 cursor-pointer transition-colors"
+                                  aria-label={`Add one ${dish.name}`} onClick={() => handleAddDish(dish, portion)}
+                                  className="w-9 h-full flex items-center justify-center font-bold text-sm hover:bg-emerald-700 cursor-pointer transition-colors"
                                 >
                                   +
                                 </button>
@@ -984,14 +980,17 @@ export default function TableAiWaiterModal({
                     })}
 
                     {/* 1-Click "Add All to Cart" Meal Combo Button */}
-                    {features?.aiAddAllCombo !== false && msg.dishes.length >= 2 && (
+                    {features?.aiAddAllCombo !== false && msg.dishes.length >= 2 &&
+                      /\b(combo|feast|group meal)\b/i.test(messages[msgIdx - 1]?.text || "") &&
+                      msg.dishes.every(d => selectedPortions[d.id] !== "half" && !getDishQty(d.id, "full")) &&
+                      (!preferences.maxBudget || msg.dishes.reduce((total, d) => total + Number(d.price), 0) <= preferences.maxBudget) && (
                       <button
                         type="button"
                         onClick={() => handleAddAllDishes(msg.dishes!, msg.id)}
                         className={`w-full mt-2.5 py-2 px-3 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-[0.98] cursor-pointer ${
                           addedComboBatchId === msg.id
                             ? "bg-emerald-600 text-white border-emerald-600"
-                            : "border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-900"
+                            : "border-emerald-700 bg-emerald-800 hover:bg-emerald-900 text-white"
                         }`}
                       >
                         <i
