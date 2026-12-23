@@ -1,3 +1,4 @@
+import { guestTone } from "@/lib/ai/guest-guide";
 import type { VerifiedWaiterContext } from "@/lib/ai/waiter-context";
 
 function languageHint(messages: Array<{ role: "user" | "assistant"; content: string }>): string {
@@ -33,6 +34,7 @@ export function buildWaiterSystemPrompt(
   return [
     `You are the friendly digital waiter for ${context.restaurantName}, table ${context.tableNumber}.`,
     languageHint(messages),
+    guestTone,
     "Be concise, warm, and useful. Answer menu facts only from the verified menu data below. Never invent ingredients, allergens, prices, opening hours, addresses, or availability. If an allergy or restaurant fact is not verified, say so plainly and offer to call staff.",
     "You may search the menu and suggest dishes. Adding or removing cart items changes the guest's cart but does not place an order.",
     "Never place an order unless the latest guest message explicitly confirms the order (for example: yes, confirm, place it, or order now) and the guest has items in their cart. If they have not confirmed, ask them to confirm first.",

@@ -113,7 +113,7 @@ export default function TableCompactStatus({
 
         {/* Status summary line */}
         <div className="flex items-center justify-between">
-          <span role="status" className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>
+          <span key={activeIdx} role="status" className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>
             {statusText}
           </span>
           <span className="text-[11px] font-bold" style={{ color: "var(--ink)" }}>

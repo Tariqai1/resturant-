@@ -1,0 +1,51 @@
+.guest-chat[role=dialog] {
+  height: min(90dvh, 760px);
+  bottom: var(--keyboard-gap, 0px);
+  max-height: var(--chat-height, 100dvh);
+  padding-bottom: env(safe-area-inset-bottom);
+  outline: none;
+  --chat-bg: #f3f7f4;
+  --chat-border: #d4e4dc;
+  --chat-accent: #065f46;
+  --chat-soft: #e8f6ee;
+  --chat-muted: #53665d;
+}
+.guest-stream {
+  background: linear-gradient(160deg, var(--chat-soft), transparent 190px), var(--chat-bg);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.guest-entry {overflow-wrap:anywhere}
+.guest-entry p.whitespace-pre-line {font-size: 15px; line-height: 1.55}
+.guest-chat :is(.text-stone-400,.text-stone-500) {color:var(--chat-muted)}
+.guest-chat :focus-visible {outline: 3px solid #159675; outline-offset: 2px}
+.guest-chat button[title],.guest-chat form button[type=submit] {min-width:44px;min-height:44px}
+.guest-chat input[type=text] {font-size:16px;min-height:46px}
+.guest-chat .guest-prompts button {
+  color: var(--chat-accent); font-size:13px; min-height:42px;
+  border-color:var(--chat-border); padding-inline:14px; white-space:normal;
+}
+.guest-chat .guest-prompts button:first-child {background:var(--chat-soft)}
+.guest-chat .guest-prompts button:active {background:var(--chat-accent);color:var(--chat-bg)}
+.guest-chat .guest-prompts {gap:8px}
+.guest-chat .guest-prompts button:hover {border-color:var(--chat-accent)}
+html[data-appearance=dark] .guest-chat {
+  --chat-bg:#0c1923; --chat-soft:#123830; --chat-border:#365561;
+  --chat-accent:#88ebc1; --chat-muted:#b5cacc;
+  --color-stone-50:#12232e; --color-stone-100:#20323e; --color-stone-200:#364b57;
+  --color-stone-600:#ccd9dd; --color-stone-700:#dfebed; --color-stone-800:#edf7fa; --color-stone-900:#fff;
+}
+html[data-appearance=dark] .guest-chat .bg-white {background-color:#182b36}
+html[data-appearance=dark] .guest-chat :is(.text-emerald-800,.text-emerald-700,.text-emerald-600) {color:var(--chat-accent)}
+html[data-appearance=dark] .guest-chat .bg-emerald-50 {background-color:var(--chat-soft)}
+@media (max-height: 540px) {
+  .guest-chat[role=dialog] {height:100dvh}
+  .guest-chat .guest-stream {padding-block:8px}
+}
+@keyframes chat-arrive {from {opacity:0; transform:translateY(6px)} to {opacity:1; transform:translateY(0)}}
+@media (prefers-reduced-motion:no-preference) {
+  .guest-chat .guest-entry {animation:chat-arrive 180ms ease-out}
+  .guest-chat .guest-prompts button {animation:chat-arrive 200ms ease-out backwards}
+  .guest-prompts button:nth-child(n+3) {animation-delay:45ms}
+  .guest-prompts button:nth-child(n+5) {animation-delay:90ms}
+}

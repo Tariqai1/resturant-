@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
             model: "claude-haiku-4-5",
             max_tokens: 700,
             speed: "fast",
-            system: buildWaiterSystemPrompt(context, history),
+            system: buildWaiterSystemPrompt(context, [...history, { role: "user", content: message }]),
             messages,
             tools: WAITER_TOOLS,
             tool_choice: { type: "auto", disable_parallel_tool_use: true },

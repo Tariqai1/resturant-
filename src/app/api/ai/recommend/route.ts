@@ -1,3 +1,4 @@
+import { guestTone } from "@/lib/ai/guest-guide";
 import { NextRequest, NextResponse } from "next/server";
 import { callNvidiaChat, extractJsonFromResponse } from "@/lib/ai/nvidia";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -813,7 +814,7 @@ export async function POST(req: NextRequest) {
     if (/\b(veg|vegetarian|jain)\b/i.test(guestPrompt) && !/\b(non.?veg|chicken|mutton|fish)\b/i.test(guestPrompt)) guestPreferences.diet = "veg";
     if (/\b(non.?veg|chicken|mutton|fish)\b/i.test(guestPrompt)) guestPreferences.diet = "nonveg";
     if (/\b(not spicy|no spice|mild|kam teekha|kam tikha|teekha nahi|tikha nahi)\b/i.test(guestPrompt)) guestPreferences.spice = "mild";
-    if (/\b(spicy|very spicy|teekha|tikha|mirchi)\b/i.test(guestPrompt)) guestPreferences.spice = "hot";
+    else if (/\b(spicy|very spicy|teekha|tikha|mirchi)\b/i.test(guestPrompt)) guestPreferences.spice = "hot";
 
     const isRecommendationRequest = /\b(recommend|suggest|show|dikhao|options|bestseller|popular|combo|meal|thali|craving|mood|starter|dessert|sweet|meetha|budget|under|below|less than|upto|up to)\b/i.test(guestPrompt) || /₹\s*\d/.test(guestPrompt);
     const effectiveItems = itemsList.filter((item) => {
@@ -1041,7 +1042,7 @@ export async function POST(req: NextRequest) {
       phone: restaurantProfile.phone || "not provided",
       paymentMethods: restaurantProfile.paymentMethods || "not provided",
     };
-    const systemPrompt = `You are a warm, attentive dining assistant for "${restoName || "our restaurant"}".
+    const systemPrompt = `${guestTone}\nYou are a warm, attentive dining assistant for "${restoName || "our restaurant"}".
 Reply in ${language === "english" ? "natural English" : language === "hindi" ? "natural Hindi using Devanagari" : "natural conversational Hinglish"}. Match the guest's own language and keep each response concise and human.
 
 STRICT OPERATIONAL RULES:
@@ -1127,7 +1128,7 @@ In followUpSuggestions: Use clean plain text only (NO emojis). Example: 'Kuch me
       // Clean and validate dish IDs
       let validDishIds = rawDishIds
         .map((id) => (typeof id === "string" ? id.replace(/^[#\s]+/, "").trim() : ""))
-        .filter((id) => itemsList.some((it) => it.id === id));
+        .filter((id) => itemsList.some((it) => it.id === id && it.is_available !== false));
       const isConversationOnlyReply = Array.isArray(parsed.recommendedDishIds) && rawDishIds.length === 0;
 
       // If model returned dish names or plain text in IDs, match them
@@ -1139,11 +1140,6 @@ In followUpSuggestions: Use clean plain text only (NO emojis). Example: 'Kuch me
         if (found.length > 0) {
           validDishIds = found.slice(0, 6).map((it) => it.id);
         }
-      }
-
-      // Universal Card Guarantee: If STILL empty, attach top bestsellers so [ ADD + ] cards are never missing
-      if (validDishIds.length === 0 && !isConversationOnlyReply) {
-        validDishIds = bestsellerItems.slice(0, 2).map((it) => it.id);
       }
 
       const cleanMessage = cleanDishBulletsFromMessage(parsed.message);
@@ -1162,7 +1158,7 @@ In followUpSuggestions: Use clean plain text only (NO emojis). Example: 'Kuch me
         ok: true,
         message: cleanMessage,
         recommendedDishIds: validDishIds,
-        pairingTip: isConversationOnlyReply
+        pairingTip: isConversationOnlyReply || !validDishIds.length
           ? parsed.pairingTip || null
           : parsed.pairingTip || "Aap niche diye card se direct 1-tap me cart me add kar sakte hain.",
         followUpSuggestions: cleanSuggestions,
@@ -1172,12 +1168,10 @@ In followUpSuggestions: Use clean plain text only (NO emojis). Example: 'Kuch me
 
     // Fallback if plain text was returned
     const plainMsg = text.replace(/```(?:json)?/g, "").trim();
-    let fallbackMatched = itemsList.filter(
+    const fallbackMatched = itemsList.filter(
       (it) => it.is_available !== false && (plainMsg + " " + guestPrompt).toLowerCase().includes(it.name.toLowerCase())
     );
-    if (fallbackMatched.length === 0) {
-      fallbackMatched = isFoodRelatedRequest(guestPrompt) ? bestsellerItems.slice(0, 3) : [];
-    }
+
     const cleanPlainMsg = cleanDishBulletsFromMessage(plainMsg);
     const isFoodRequest = isFoodRelatedRequest(guestPrompt);
 

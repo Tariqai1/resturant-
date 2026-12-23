@@ -1,5 +1,7 @@
 "use client";
 
+import { guestLanguage, quickReply } from "@/lib/ai/guest-guide";
+import "./guest-chat.css";
 import { menuImage } from "@/lib/menuImage";
 import React, { useState, useEffect, useRef } from "react";
 import { MenuItem, PortionType, CartMap, RestaurantFeatures, ActiveOrder } from "./TableTypes";
@@ -78,12 +80,12 @@ export default function TableAiWaiterModal({
   onRemoveFromCart,
   onCallStaff,
 }: TableAiWaiterModalProps) {
-  // Initial suggestions without ANY emojis
+
   const initialSuggestions = [
     "Top bestsellers",
-    "Spicy starters",
+    "Veg under ₹200",
     "Family dinner combo",
-    "Light meal under 250",
+    "Surprise me",
     "Desserts and coolers",
     "Mera bill kitna hua",
   ];
@@ -97,7 +99,7 @@ export default function TableAiWaiterModal({
   const initialAiMessage: ChatMessage = {
     id: "msg_welcome",
     sender: "ai",
-    text: `${restaurantName || "Hamare restaurant"} me aapka swagat hai. Aaj kya khane ka mood hai? Mujhe apna taste, budget ya group size bataiye!`,
+    text: "Namaste! Aaj aapka kya mood hai? 😊\nTell me your taste or budget and I’ll help you choose.",
     quickSuggestions: initialSuggestions,
     time: formatCurrentTime(),
   };
@@ -114,7 +116,7 @@ export default function TableAiWaiterModal({
   const [localQtyMap, setLocalQtyMap] = useState<Record<string, number>>({});
   const [selectedPortions, setSelectedPortions] = useState<Record<string, PortionType>>({});
   const [cartConfirmation, setCartConfirmation] = useState("");
-  const [lastGuestQuestion, setLastGuestQuestion] = useState("");
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [isListening, setIsListening] = useState(false);
   const [addedComboBatchId, setAddedComboBatchId] = useState<string | null>(null);
 
@@ -124,19 +126,44 @@ export default function TableAiWaiterModal({
   const streamedTextRef = useRef("");
 
   const searchAnimationSteps = [
-    "Checking fresh kitchen menu...",
-    "Matching chef specialties & spices...",
-    "Selecting delicious recommendations...",
+    "One moment…",
+    "Thanks for waiting…",
+    "Still working on your answer…",
   ];
 
   // Auto-scroll chat to latest message
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
-      }, 120);
-    }
+    if (!isOpen) return;
+    const frame = requestAnimationFrame(() => {
+      const stream = chatBottomRef.current?.parentElement;
+      if (stream) stream.scrollTop = stream.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
   }, [messages, loading, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const viewport = window.visualViewport;
+    const resize = () => {
+      if (!viewport || !dialogRef.current) return;
+      const style = dialogRef.current.style;
+      style.setProperty("--chat-height", viewport.height + "px");
+      style.setProperty("--keyboard-gap", Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + "px");
+    };
+    resize();
+    viewport?.addEventListener("resize", resize);
+    viewport?.addEventListener("scroll", resize);
+    const previous = document.activeElement;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      viewport?.removeEventListener("resize", resize);
+      viewport?.removeEventListener("scroll", resize);
+      document.body.style.overflow = oldOverflow;
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || typeof window === "undefined") return;
@@ -299,19 +326,27 @@ export default function TableAiWaiterModal({
 
     setMessages((prev) => [...prev, userMsg]);
     setInputText("");
-    setLastGuestQuestion(q);
+
 
     const preferenceUpdate = { ...preferences };
     if (/\b(veg|vegetarian|jain)\b/i.test(q) && !/\b(non.?veg|chicken|mutton|fish)\b/i.test(q)) preferenceUpdate.diet = "veg";
     if (/\b(non.?veg|chicken|mutton|fish)\b/i.test(q)) preferenceUpdate.diet = "nonveg";
     if (/\b(not spicy|no spice|mild|kam teekha|kam tikha|teekha nahi|tikha nahi)\b/i.test(q)) preferenceUpdate.spice = "mild";
-    if (/\b(spicy|very spicy|teekha|tikha|mirchi)\b/i.test(q)) preferenceUpdate.spice = "hot";
+    else if (/\b(spicy|very spicy|teekha|tikha|mirchi)\b/i.test(q)) preferenceUpdate.spice = "hot";
     const budgetMatch = q.match(/(?:under|below|less than|upto|up to|₹)\s*₹?\s*(\d{2,5})/i);
     if (budgetMatch) preferenceUpdate.maxBudget = Number(budgetMatch[1]);
     setPreferences(preferenceUpdate);
     try {
       sessionStorage.setItem(`od_ai_preferences_${tableToken}`, JSON.stringify(preferenceUpdate));
     } catch {}
+
+    const instant = quickReply(q, menuItems, preferenceUpdate);
+    if (instant) {
+      setMessages(prev => [...prev, {
+        id: "msg_local_" + Date.now(), sender: "ai", time: formatCurrentTime(), ...instant,
+      }]);
+      return;
+    }
 
     // Check if query is asking for bill or live cooking status
     const qLower = q.toLowerCase();
@@ -338,7 +373,7 @@ export default function TableAiWaiterModal({
         const billMsg: ChatMessage = {
           id: `msg_bill_${Date.now()}`,
           sender: "ai",
-          text: `Aapki Table ${tableNumber} ka live bill aur cooking status yahan hai:`,
+          text: guestLanguage(q) === "en" ? "Here’s your order and estimated total. Please confirm discounts and the final bill with staff." : "Yeh aapke order ka estimate hai. Final bill aur discount staff se confirm karein.",
           billSummary: {
             tableNumber,
             status: activeOrder.status,
@@ -370,7 +405,7 @@ export default function TableAiWaiterModal({
         const emptyBillMsg: ChatMessage = {
           id: `msg_nobill_${Date.now()}`,
           sender: "ai",
-          text: `Table ${tableNumber} par abhi koi active order nahi hai. Niche diye options me se khana select kijiye!`,
+          text: guestLanguage(q) === "en" ? "There’s no active order at your table yet. Would you like to explore the menu?" : "Aapki table par abhi koi active order nahi hai. Menu dekhna chahenge?",
           quickSuggestions: [
             "Top bestsellers",
             "Spicy starters",
@@ -389,7 +424,7 @@ export default function TableAiWaiterModal({
       const aiMessageId = `msg_ai_${Date.now()}`;
       streamedTextRef.current = "";
       let streamedBill: BillSummaryData | null = null;
-      let handoffRequested = false;
+
 
       const upsertAiMessage = (
         text: string,
@@ -460,9 +495,9 @@ export default function TableAiWaiterModal({
       const sessionBootstrap = await fetchWithTimeout(`/api/public/table/${encodeURIComponent(tableToken)}/session`, {
         method: "POST",
         headers: { "Cache-Control": "no-store" },
-      }, 8000);
+      }, 8000).catch(() => null);
 
-      if (!sessionBootstrap.ok) {
+      if (!sessionBootstrap?.ok) {
         await legacyFallback();
         setLoading(false);
         return;
@@ -534,7 +569,7 @@ export default function TableAiWaiterModal({
             })),
           };
         }
-        if (event?.type === "staff_called") handoffRequested = true;
+
       };
 
       while (true) {
@@ -573,18 +608,19 @@ export default function TableAiWaiterModal({
       if (streamedBill) {
         upsertAiMessage(streamedTextRef.current || "Aapka live bill yahan hai:", {
           billSummary: streamedBill,
-          handoffRequested,
+
         });
       } else {
         upsertAiMessage(streamedTextRef.current || "Aapke liye menu options taiyar hain.", {
-          handoffRequested,
+
         });
       }
-    } catch (error) {
+    } catch {
       const errorMsg: ChatMessage = {
         id: `msg_err_${Date.now()}`,
         sender: "ai",
-        text: error instanceof Error ? error.message : "Thoda network issue lag raha hai. Aap dobara poochh sakte hain.",
+        text: guestLanguage(q) === "en" ? "Sorry, I couldn’t get a reply. Please try again or ask the team for help." : "Maaf kijiye, abhi jawab nahi mil paaya. Aap dobara poochh sakte hain ya staff se baat kar sakte hain.",
+        handoffRequested: true,
         quickSuggestions: ["Top bestsellers", "Spicy starters", "Family dinner combo"],
         time: formatCurrentTime(),
       };
@@ -596,6 +632,9 @@ export default function TableAiWaiterModal({
 
   const handleRestartChat = () => {
     triggerHaptic(12);
+    setInputText("");
+    setPreferences({});
+    try { sessionStorage.removeItem(`od_ai_preferences_${tableToken}`); } catch {}
     setMessages([
       {
         ...initialAiMessage,
@@ -615,7 +654,17 @@ export default function TableAiWaiterModal({
 
       {/* Slide-up Bottom Sheet Modal */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-50 w-full max-w-lg mx-auto rounded-t-2xl border border-stone-200 shadow-[0_12px_48px_rgba(15,23,42,0.16)] flex flex-col h-[85vh] max-h-[750px] animate-in slide-in-from-bottom duration-300 overflow-hidden"
+        ref={dialogRef}
+        role="dialog" aria-modal="true" aria-label="Dining assistant" tabIndex={-1}
+        onKeyDown={e => {
+          if (e.key === "Escape") { if (isDrawerOpen) setIsDrawerOpen(false); else onClose(); }
+          if (e.key !== "Tab") return;
+          const nodes = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("button:enabled, input:enabled, a[href]")).filter(el => el.offsetWidth);
+          const first = nodes[0], last = nodes[nodes.length - 1];
+          if (e.shiftKey && (document.activeElement === first || document.activeElement === e.currentTarget)) { e.preventDefault(); last?.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        }}
+        className="guest-chat fixed bottom-0 left-0 right-0 z-50 w-full max-w-lg mx-auto rounded-t-2xl border border-stone-200 shadow-[0_12px_48px_rgba(15,23,42,0.16)] flex flex-col h-[85vh] max-h-[750px] animate-in slide-in-from-bottom duration-300 overflow-hidden"
         style={{
           backgroundColor: "var(--paper)",
           borderColor: "var(--hairline)",
@@ -634,7 +683,7 @@ export default function TableAiWaiterModal({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-50 text-emerald-700 border border-emerald-100 shrink-0">
-              <i className="fa-solid fa-message text-sm" />
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2Z"/><path d="M7 10h2m2 0h2m2 0h2"/></svg>
             </div>
             <div className="min-w-0">
               <h2
@@ -652,11 +701,11 @@ export default function TableAiWaiterModal({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={handleRestartChat}
+              disabled={loading} onClick={handleRestartChat}
               className="px-2 py-1.5 rounded-lg text-xs font-medium text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors flex items-center gap-1 cursor-pointer"
               title="Restart conversation"
             >
-              <i className="fa-solid fa-rotate-right text-[10px]" />
+              <span aria-hidden="true" className="text-lg">↻</span>
               <span className="hidden min-[380px]:inline">New chat</span>
             </button>
             <button
@@ -671,11 +720,11 @@ export default function TableAiWaiterModal({
         </div>
 
         {/* Scrollable Chat Stream */}
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5 min-h-0 bg-[#F7F8F7]">
+        <div role="log" aria-label="Conversation" aria-busy={loading} className="guest-stream flex-1 overflow-y-auto px-4 py-5 space-y-5 min-h-0">
           {messages.map((msg, msgIdx) => (
             <div
               key={msg.id}
-              className={`flex flex-col ${
+              className={`guest-entry flex flex-col ${
                 msg.sender === "user" ? "items-end" : "items-start"
               } space-y-1.5 animate-in fade-in duration-200`}
             >
@@ -695,7 +744,7 @@ export default function TableAiWaiterModal({
 
               {/* Message Bubble */}
               <div
-                className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-2xs ${
+                className={`max-w-[94%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-2xs ${
                   msg.sender === "user"
                     ? "bg-emerald-800 text-white rounded-tr-sm"
                     : "bg-white text-stone-800 border border-stone-200 rounded-tl-sm"
@@ -708,7 +757,7 @@ export default function TableAiWaiterModal({
                     {msg.handoffRequested && (
                       <button
                         type="button"
-                        onClick={() => onCallStaff(lastGuestQuestion || msg.text)}
+                        onClick={() => onCallStaff(messages[msgIdx - 1]?.text || msg.text)}
                         className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
                       >
                         <i className="fa-solid fa-bell-concierge" />
@@ -965,13 +1014,13 @@ export default function TableAiWaiterModal({
               </div>
 
               {/* Contextual suggestions stay with the latest assistant reply in carousel mode. */}
-              {!isDrawerLayout &&
+              {(!isDrawerLayout || msgIdx === 0) &&
                 msg.quickSuggestions &&
                 msg.quickSuggestions.length > 0 &&
                 msgIdx === messages.length - 1 &&
                 !loading && (
                   <div className="w-full overflow-x-auto scrollbar-none py-1.5 pl-0.5">
-                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                    <div className="guest-prompts flex flex-wrap items-center gap-1.5">
                       {msg.quickSuggestions.map((sug, sIdx) => (
                         <button
                           key={sIdx}
@@ -990,7 +1039,7 @@ export default function TableAiWaiterModal({
           ))}
 
           {/* AI Typing Indicator */}
-          {loading && (
+          {loading && messages.at(-1)?.sender === "user" && (
             <div className="flex flex-col items-start space-y-1.5 animate-in fade-in duration-200">
               <div className="flex items-center gap-1.5 px-1 text-[10px] text-emerald-800 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
@@ -1144,7 +1193,7 @@ export default function TableAiWaiterModal({
                 value={inputText}
                 disabled={loading}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={isListening ? "Listening... bolo aap kya khayenge..." : "Type craving, budget or ask 'Mera bill'..."}
+                aria-label="Ask about the menu or your order" enterKeyHint="send" placeholder={isListening ? "Listening…" : "Ask about the menu…"}
                 className={`w-full pl-3.5 pr-8 py-2.5 rounded-xl border text-xs focus:outline-none transition-all ${
                   isListening
                     ? "border-rose-400 bg-rose-50/50 text-rose-950 font-medium"
@@ -1154,8 +1203,8 @@ export default function TableAiWaiterModal({
               {inputText && (
                 <button
                   type="button"
-                  onClick={() => setInputText("")}
-                  className="absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-600 text-xs"
+                  aria-label="Clear message" onClick={() => setInputText("")}
+                  className="absolute right-0 top-0 h-11 w-9 text-stone-400 hover:text-stone-600 text-xs"
                 >
                   ✕
                 </button>
@@ -1172,7 +1221,7 @@ export default function TableAiWaiterModal({
               }`}
               title="Send message"
             >
-              <i className="fa-solid fa-arrow-up" />
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
             </button>
           </form>
         </div>
