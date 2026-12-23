@@ -1,3 +1,4 @@
+import { reportGstin } from "@/lib/report-gstin";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -54,6 +55,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: "Staff context required" }, { status: 403 });
     }
 
+    if (!["owner", "manager", "admin"].includes(staffContext.role.toLowerCase())) {
+      return NextResponse.json({ message: "Manager access required" }, { status: 403 });
+    }
     const targetRestaurantId = staffContext.restaurantId;
     if (!targetRestaurantId) {
       return NextResponse.json({ message: "Restaurant ID not found" }, { status: 404 });
@@ -179,7 +183,7 @@ export async function GET(req: NextRequest) {
       { monthIndex: 2, year: fyEndYear, name: "March" },
     ];
 
-    const savedStatuses = getGstFilingStatuses(targetRestaurantId);
+    const savedStatuses = await getGstFilingStatuses(targetRestaurantId);
 
     const records: MonthlyTaxRecord[] = monthConfigs.map((cfg) => {
       const monthKey = `${cfg.year}-${String(cfg.monthIndex + 1).padStart(2, "0")}`;
@@ -257,7 +261,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       selectedFY,
       availableFYs,
-      gstin: restaurant?.gstin || null,
+      gstin: reportGstin(restaurant?.gstin),
       restaurantName: restaurant?.name || "Restaurant",
       totals: {
         totalTaxable,
@@ -290,6 +294,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Staff context required" }, { status: 403 });
     }
 
+    if (!["owner", "manager", "admin"].includes(staffContext.role.toLowerCase())) {
+      return NextResponse.json({ message: "Manager access required" }, { status: 403 });
+    }
     const targetRestaurantId = staffContext.restaurantId;
     if (!targetRestaurantId) {
       return NextResponse.json({ message: "Restaurant ID not found" }, { status: 404 });
@@ -307,7 +314,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Invalid status value" }, { status: 400 });
     }
 
-    const updated = setGstFilingStatus(targetRestaurantId, monthKey, status);
+    const updated = await setGstFilingStatus(targetRestaurantId, monthKey, status);
 
     return NextResponse.json({
       ok: true,

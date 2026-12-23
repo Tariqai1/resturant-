@@ -426,29 +426,26 @@ export function setStaffPermissions(
   return state.staffPermissions[staffId];
 }
 
-export function getRolePermissions(restaurantId?: string): RolePermissionsConfig {
-  const state = getPlatformState();
-  const restoId = restaurantId || "default";
-  if (state.rolePermissions && state.rolePermissions[restoId]) {
-    return {
-      ...DEFAULT_ROLE_PERMISSIONS,
-      ...state.rolePermissions[restoId],
-    };
-  }
-  return DEFAULT_ROLE_PERMISSIONS;
+async function readSetting<T>(restaurantId: string, setting: string): Promise<T | null> {
+  const { data, error } = await createAdminClient().from("restaurant_owner_settings")
+    .select("value").eq("restaurant_id", restaurantId).eq("setting", setting).maybeSingle();
+  if (error) throw error;
+  return data?.value ?? null;
 }
 
-export function saveAllRolePermissions(
-  restaurantId: string,
-  config: RolePermissionsConfig
-): RolePermissionsConfig {
-  const state = getPlatformState();
-  if (!state.rolePermissions) {
-    state.rolePermissions = {};
-  }
-  state.rolePermissions[restaurantId || "default"] = config;
-  savePlatformState(state);
-  return config;
+async function patchSetting<T>(rid: string, field_name: string, patch: object): Promise<T> {
+  const { data, error } = await createAdminClient().rpc("patch_owner_setting", { rid, field_name, patch });
+  if (error) throw error;
+  return data;
+}
+
+export async function getRolePermissions(id: string): Promise<RolePermissionsConfig> {
+  const saved = await readSetting<RolePermissionsConfig>(id, "roles");
+  return { ...DEFAULT_ROLE_PERMISSIONS, ...(saved ?? getPlatformState().rolePermissions?.[id]) };
+}
+
+export function saveAllRolePermissions(id: string, config: RolePermissionsConfig) {
+  return patchSetting<RolePermissionsConfig>(id, "roles", config);
 }
 
 export function getActiveWaiterCalls(restaurantId?: string): WaiterCallRequest[] {
@@ -926,7 +923,7 @@ export interface CashRegisterState {
   updatedAt?: string;
 }
 
-export function getCashRegisterState(restaurantId?: string): CashRegisterState {
+export async function getCashRegisterState(restaurantId: string): Promise<CashRegisterState> {
   const defaultState: CashRegisterState = {
     openingFloat: 0,
     isClosed: false,
@@ -943,60 +940,31 @@ export function getCashRegisterState(restaurantId?: string): CashRegisterState {
     },
     notes: "",
   };
-  if (!restaurantId) return defaultState;
-  const state = getPlatformState();
-  if (state.cashRegisters && state.cashRegisters[restaurantId]) {
-    return { ...defaultState, ...state.cashRegisters[restaurantId] };
-  }
-  return defaultState;
+  const saved = await readSetting<CashRegisterState>(restaurantId, "register");
+  return { ...defaultState, ...(saved ?? getPlatformState().cashRegisters?.[restaurantId]) };
 }
 
-export function setCashRegisterState(
-  restaurantId: string,
-  register: Partial<CashRegisterState>
-): CashRegisterState {
-  const state = getPlatformState();
-  if (!state.cashRegisters) {
-    state.cashRegisters = {};
-  }
-  const current = getCashRegisterState(restaurantId);
-  const updated: CashRegisterState = {
-    ...current,
-    ...register,
-    denominations: {
-      ...current.denominations,
-      ...(register.denominations || {}),
-    },
+export async function setCashRegisterState(id: string, register: Partial<CashRegisterState>) {
+  const current = await getCashRegisterState(id);
+  const changes = Object.fromEntries(Object.entries(register).filter(([, value]) => value !== undefined));
+  const saved = await patchSetting<CashRegisterState>(id, "register", {
+    ...changes,
+    ...(register.denominations && { denominations: { ...current.denominations, ...register.denominations } }),
     updatedAt: new Date().toISOString(),
-  };
-  state.cashRegisters[restaurantId] = updated;
-  savePlatformState(state);
-  return updated;
+  });
+  return { ...current, ...saved };
 }
 
 export type GstFilingStatusValue = "filed" | "due" | "upcoming" | "no_liability";
 
-export function getGstFilingStatuses(restaurantId?: string): Record<string, GstFilingStatusValue> {
-  if (!restaurantId) return {};
-  const state = getPlatformState();
-  return state.gstFilingStatuses?.[restaurantId] || {};
+type FilingStatuses = Record<string, GstFilingStatusValue>;
+
+export async function getGstFilingStatuses(id: string) {
+  return { ...getPlatformState().gstFilingStatuses?.[id], ...await readSetting<FilingStatuses>(id, "gst") };
 }
 
-export function setGstFilingStatus(
-  restaurantId: string,
-  monthKey: string,
-  status: GstFilingStatusValue
-): Record<string, GstFilingStatusValue> {
-  const state = getPlatformState();
-  if (!state.gstFilingStatuses) {
-    state.gstFilingStatuses = {};
-  }
-  if (!state.gstFilingStatuses[restaurantId]) {
-    state.gstFilingStatuses[restaurantId] = {};
-  }
-  state.gstFilingStatuses[restaurantId][monthKey] = status;
-  savePlatformState(state);
-  return state.gstFilingStatuses[restaurantId];
+export function setGstFilingStatus(id: string, monthKey: string, status: GstFilingStatusValue) {
+  return patchSetting<FilingStatuses>(id, "gst", { [monthKey]: status });
 }
 
 export type DeliverySettings = {

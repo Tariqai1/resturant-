@@ -86,7 +86,7 @@ export default function CashRegisterView({
               d500: Number(data.registerState.denominations.d500) || 0,
               d200: Number(data.registerState.denominations.d200) || 0,
               d100: Number(data.registerState.denominations.d100) || 0,
-              d50: Number(data.registerState.denominations.d500) || 0,
+              d50: Number(data.registerState.denominations.d50) || 0,
               d20: Number(data.registerState.denominations.d20) || 0,
               d10: Number(data.registerState.denominations.d10) || 0,
               coins: Number(data.registerState.denominations.coins) || 0,
@@ -168,7 +168,7 @@ export default function CashRegisterView({
   const handleSaveOpeningFloat = async (newVal: number) => {
     setOpeningFloat(newVal);
     try {
-      await fetch("/api/bills", {
+      const response = await fetch("/api/bills", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -177,9 +177,11 @@ export default function CashRegisterView({
           denominations,
         }),
       });
+      if (!response.ok) throw new Error("Register update failed");
       setSyncMessage("Opening float updated.");
       setTimeout(() => setSyncMessage(null), 3000);
     } catch (err) {
+      setSyncMessage("Opening float was not saved. Please retry.");
       console.warn("Failed to persist opening float:", err);
     }
   };

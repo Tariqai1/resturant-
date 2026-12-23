@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
     const upiSales=sum(["upi","online","qr"]);
     const cardSales=sum(["card","pos"]);
     const totalSales=Number((cashSales+upiSales+cardSales).toFixed(2));
-    const registerState = getCashRegisterState(targetRestaurantId);
+    const registerState = await getCashRegisterState(targetRestaurantId);
 
     return NextResponse.json({
       ok: true,
@@ -154,19 +154,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Staff context required" }, { status: 403 });
     }
 
+    if (!["owner", "manager", "admin"].includes(staffContext.role.toLowerCase())) {
+      return NextResponse.json({ message: "Manager access required" }, { status: 403 });
+    }
     const targetRestaurantId = staffContext.restaurantId;
     if (!targetRestaurantId) {
       return NextResponse.json({ message: "Restaurant ID not found" }, { status: 404 });
     }
 
     const body = await req.json().catch(() => ({}));
-    const { openingFloat, isClosed, closedAt, denominations, notes } = body;
+    const { openingFloat, isClosed, denominations, notes } = body;
 
-    const updatedState = setCashRegisterState(targetRestaurantId, {
+    const updatedState = await setCashRegisterState(targetRestaurantId, {
       openingFloat: openingFloat !== undefined ? Number(openingFloat) : undefined,
       isClosed: isClosed !== undefined ? Boolean(isClosed) : undefined,
-      closedAt: closedAt !== undefined ? closedAt : isClosed ? new Date().toISOString() : null,
-      closedBy: staffContext.name || user.email,
+      ...(isClosed !== undefined && {
+        closedAt: isClosed ? new Date().toISOString() : null,
+        closedBy: isClosed ? staffContext.name || user.email : null,
+      }),
       denominations,
       notes,
     });
