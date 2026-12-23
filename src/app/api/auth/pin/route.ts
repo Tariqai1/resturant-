@@ -268,25 +268,23 @@ export async function POST(request: NextRequest) {
 
     if (restaurant.subscription_status !== "active") return NextResponse.json({message:"Restaurant subscription is inactive"},{status:403});
 
-    // Generate authenticated Supabase session using magiclink OTP
-    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
-      type: "magiclink",
-      email: restaurant.owner_email,
-    });
-
-    if (linkError || !linkData.properties?.hashed_token) {
-      return NextResponse.json({ message: "Session generation failed" }, { status: 500 });
-    }
-
     const supabase = await createClient();
-    const { error: otpError } = await supabase.auth.verifyOtp({
-      token_hash: linkData.properties.hashed_token,
-      type: "email",
-    });
-
-    if (otpError) {
-      console.error("Supabase OTP verify error:", otpError);
-      return NextResponse.json({ message: "Failed to establish terminal session" }, { status: 500 });
+    // Concurrent terminals share an owner address. A newer link can invalidate
+    // an unused token between generation and verification.
+    const email = restaurant.owner_email;
+    const establishSession = async () => {
+      const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+      if (error || !data.properties?.hashed_token) return { ok: false, expired: false };
+      const result = await supabase.auth.verifyOtp({
+        token_hash: data.properties.hashed_token,
+        type: "email",
+      });
+      return { ok: !!result.data.session && !result.error, expired: result.error?.code === "otp_expired" };
+    };
+    let session = await establishSession();
+    if (session.expired) session = await establishSession();
+    if (!session.ok) {
+      return NextResponse.json({ message: "Failed to establish terminal session. Please retry." }, { status: 503 });
     }
 
     let metaRole: string | null = null;
