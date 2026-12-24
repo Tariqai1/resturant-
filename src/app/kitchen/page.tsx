@@ -1,4 +1,5 @@
 "use client";
+import { readDashboard } from "@/lib/read-dashboard";
 import { useRestaurantLive } from "@/lib/useRestaurantLive";
 import {KitchenBoard,StationIcon} from "@/components/ServiceStations";
 
@@ -187,7 +188,7 @@ export default function KitchenDisplayPage() {
       if (kitchenRequestInFlightRef.current) return;
       kitchenRequestInFlightRef.current = true;
       try {
-        const res = await fetch("/api/kitchen");
+        const res = await readDashboard("/api/kitchen");
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Failed to fetch kitchen orders");
 

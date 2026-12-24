@@ -1,4 +1,7 @@
 "use client";
+import ModalLayer from "@/components/admin/ui/ModalLayer";
+import QuickOrder from "@/components/QuickOrder";
+import { readDashboard } from "@/lib/read-dashboard";
 import { useRestaurantLive } from "@/lib/useRestaurantLive";
 import {FloorNav,PickupQueue,StationIcon} from "@/components/ServiceStations";
 import {Checkout,CleaningQueue} from "@/components/ServiceCheckout";
@@ -167,6 +170,7 @@ export default function WaiterPortalPage() {
   const [isSettlingOnlineId, setIsSettlingOnlineId] = useState<string | null>(null);
   const [floorFilter, setFloorFilter] = useState<"all" | "occupied" | "calling" | "empty">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [syncError, setSyncError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isOnline, setIsOnline] = useState(true);
   const [lastSyncTime, setLastSyncTime] = useState<Date>(new Date());
@@ -243,7 +247,7 @@ export default function WaiterPortalPage() {
   // ─────────────────────────────────────────────────────────────
   const fetchMenuCatalog = useCallback(async () => {
     try {
-      const res = await fetch("/api/menu");
+      const res = await readDashboard("/api/menu");
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.items)) {
@@ -275,7 +279,7 @@ export default function WaiterPortalPage() {
       pollingInFlightRef.current = true;
 
       try {
-        const res = await fetch("/api/dashboard");
+        const res = await readDashboard("/api/dashboard");
         if (res.status === 401 && isInitial) {
           router.push("/login");
           return;
@@ -284,6 +288,7 @@ export default function WaiterPortalPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Failed to load floor data");
 
+        setSyncError(false);
         setLiveId(data.restaurant?.id || "");
         if (data.restaurant?.name) setRestaurantName(data.restaurant.name);
         if (data.user) setStaffUser(data.user);
@@ -333,6 +338,7 @@ export default function WaiterPortalPage() {
         prevApprovalsCountRef.current = newApprovals.length;
         prevCallsCountRef.current = newCalls.length;
       } catch (err) {
+        setSyncError(true);
         console.error("[Waiter Dashboard Sync Error]", err);
       } finally {
         pollingInFlightRef.current = false;
@@ -1046,18 +1052,12 @@ export default function WaiterPortalPage() {
          ───────────────────────────────────────────────────────────── */}
       <FloorNav active={activeTab} change={setActiveTab} counts={{floor:physicalTables.length,online:onlineOrders.active.length,approvals:approvalsCount,calls:callsCount}}/>
       <main className="flex-1 p-3.5 sm:p-5 max-w-5xl mx-auto w-full">
-        {punch&&<div className="fixed inset-0 z-[100] grid place-items-center bg-black/70">
-          <form className="w-80 rounded-xl bg-slate-900 p-5 space-y-4" onSubmit={e=>{e.preventDefault();void handlePunchQuickOrder(punch,new FormData(e.currentTarget))}}>
-            <h2>Table {punch.table_number} · New order</h2>
-            <select required name="dish" aria-label="Dish" defaultValue="" className="w-full p-2 bg-slate-800">
-              <option value="" disabled>Select dish</option>
-              {menuItems.filter(i=>i.is_available).map(i=><option key={i.id} value={i.id}>{i.name} · ₹{i.price}</option>)}
-            </select>
-            <label>Quantity <input className="w-16 border" name="qty" type="number" required min={1} max={30} defaultValue={1}/></label>
-            <input name="notes" maxLength={200} className="p-2 border rounded-lg" placeholder="Kitchen notes"/>
-            <button type="button" disabled={sending} onClick={()=>chooseTable(null)}>Cancel</button>
-            <button disabled={sending} className="ml-4 rounded-lg bg-emerald-700 p-2">Send to kitchen</button>
-          </form></div>}
+        {syncError && <div role="alert" className="mb-3 rounded-xl bg-amber-100 text-amber-950 p-3 text-sm">
+          Table updates delayed. <button className="font-bold underline" onClick={() => void fetchDashboardData(true)}>Retry now</button>
+        </div>}
+        {punch && <QuickOrder table={punch.table_number} menu={menuItems} busy={sending}
+          close={() => chooseTable(null)} retry={fetchMenuCatalog}
+          submit={data => handlePunchQuickOrder(punch, data)} />}
         <PickupQueue dishes={readyDishes} serve={confirmServed}/>
         <CleaningQueue refresh={()=>void fetchDashboardData(true)}/>
         {/* ═══════════════════════════════════════════════════════════
@@ -2109,6 +2109,7 @@ export default function WaiterPortalPage() {
           5. BILL SUMMARY MODAL
          ───────────────────────────────────────────────────────────── */}
       {viewingBillOrder && (
+        <ModalLayer label="Review bill" onClose={() => setViewingBillOrder(null)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -2122,7 +2123,7 @@ export default function WaiterPortalPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setViewingBillOrder(null)}
+                aria-label="Close review bill" onClick={() => setViewingBillOrder(null)}
                 className="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
                 ✕
@@ -2158,12 +2159,14 @@ export default function WaiterPortalPage() {
             </button>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* ─────────────────────────────────────────────────────────────
           6. REJECT ORDER MODAL
          ───────────────────────────────────────────────────────────── */}
       {rejectingBatch && (
+        <ModalLayer label="Decline order" busy={isRejecting} onClose={() => setRejectingBatch(null)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
           <div className="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-5 shadow-2xl space-y-4">
             <h3 className="text-base font-black text-white">
@@ -2207,7 +2210,7 @@ export default function WaiterPortalPage() {
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setRejectingBatch(null)}
+                disabled={isRejecting} onClick={() => setRejectingBatch(null)}
                 className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700 cursor-pointer"
               >
                 Cancel
@@ -2223,6 +2226,7 @@ export default function WaiterPortalPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* ─────────────────────────────────────────────────────────────
@@ -2267,6 +2271,7 @@ export default function WaiterPortalPage() {
           10. DIRECT IN-PORTAL CAPTAIN ASSIGNMENT MODAL
          ───────────────────────────────────────────────────────────── */}
       {dispatchModalOrder && (
+        <ModalLayer label="Dispatch delivery" busy={isDispatchingRider} onClose={() => setDispatchModalOrder(null)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 text-left shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -2285,7 +2290,7 @@ export default function WaiterPortalPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setDispatchModalOrder(null)}
+                disabled={isDispatchingRider} aria-label="Close dispatch delivery" onClick={() => setDispatchModalOrder(null)}
                 className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 flex items-center justify-center text-xs transition-colors cursor-pointer"
               >
                 ✕
@@ -2465,12 +2470,14 @@ export default function WaiterPortalPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* ─────────────────────────────────────────────────────────────
           11. CANCEL / REJECT ORDER MODAL (Staff Action)
          ───────────────────────────────────────────────────────────── */}
       {cancelModalOrder && (
+        <ModalLayer label="Cancel order" busy={isCancellingOrder} onClose={() => setCancelModalOrder(null)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-5 text-left shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
@@ -2535,6 +2542,7 @@ export default function WaiterPortalPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
     </div>
   );

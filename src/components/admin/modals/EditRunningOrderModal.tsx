@@ -1,4 +1,5 @@
 "use client";
+import { readDashboard } from "@/lib/read-dashboard";
 
 import React, { useState, useEffect, useMemo } from "react";
 import AdminModal from "../ui/AdminModal";
@@ -88,6 +89,7 @@ export default function EditRunningOrderModal({
     }>
   >([]);
 
+  const [retry, reload] = useState(0);
   // Fetch running order details
   useEffect(() => {
     if (!isOpen || !orderId) return;
@@ -101,7 +103,8 @@ export default function EditRunningOrderModal({
     setPendingRemoveItem(null);
     setSearchQuery("");
 
-    fetch(`/api/orders/manage?orderId=${encodeURIComponent(orderId)}`)
+    const controller = new AbortController();
+    readDashboard(`/api/orders/manage?orderId=${encodeURIComponent(orderId)}`, controller.signal)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!isMounted) return;
@@ -120,8 +123,9 @@ export default function EditRunningOrderModal({
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, [isOpen, orderId]);
+  }, [isOpen, orderId, retry]);
 
   // Frequently / recently added items (first 5 available items, prioritized by breads/beverages)
   const quickItems = useMemo(() => {
@@ -299,14 +303,16 @@ export default function EditRunningOrderModal({
     <AdminModal
       isOpen={isOpen}
       onClose={pendingRemoveItem ? () => setPendingRemoveItem(null) : onClose} isConfirmLoading={isSubmitting}
-      title={`Edit Running Order — Table ${tableNumber}`}
+      title={`Edit order · Table ${tableNumber}`}
+      showFooter={false}
       maxWidth="2xl"
     >
-      <div className="space-y-5">
+      <div className="order-editor space-y-5">
         {/* Error notification banner if any */}
         {errorMsg && (
           <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center justify-between">
             <span>{errorMsg}</span>
+            {!orderLoaded && <button type="button" onClick={() => reload(n => n + 1)}>Retry</button>}
             <button
               type="button"
               aria-label="Dismiss error" onClick={() => setErrorMsg("")}
@@ -317,182 +323,14 @@ export default function EditRunningOrderModal({
           </div>
         )}
 
-        {/* SECTION 1: SEARCH & QUICK-ADD SECTION */}
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <i className="fa-solid fa-plus-circle text-purple-600" />
-              <span>Punch New Items</span>
-            </span>
-            <span className="text-[10px] text-slate-500 font-medium">
-              Fires directly to Kitchen KDS
-            </span>
-          </div>
-
-          {/* Autocomplete Input */}
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-              <i className="fa-solid fa-search text-xs" />
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dish name (e.g. Butter Naan, Biryani, Roti)..."
-              className="w-full pl-8 pr-8 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-hidden focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-slate-800 placeholder-slate-400"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Search Autocomplete Results Dropdown */}
-          {filteredDishes.length > 0 && (
-            <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 shadow-md max-h-48 overflow-y-auto">
-              {filteredDishes.map((dish) => (
-                <div
-                  key={dish.id}
-                  className="p-2.5 flex items-center justify-between hover:bg-slate-50 transition-colors"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <VegBadge isVeg={dish.is_veg} className="shrink-0" />
-                    <span className="text-xs font-bold text-slate-800 truncate">
-                      {dish.name}
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-mono">
-                      ₹{dish.price}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {dish.has_half_portion && (
-                      <button
-                        type="button"
-                        onClick={() => handleStageDish(dish, "half")}
-                        className="px-2 py-1 text-[10px] font-bold rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 transition-colors cursor-pointer"
-                      >
-                        + Half (₹{dish.half_price || Math.round(dish.price * 0.6)})
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleStageDish(dish, "full")}
-                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-xs transition-colors cursor-pointer"
-                    >
-                      + Add
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Top 5 Frequently Punched Items Strip */}
-          {!searchQuery && quickItems.length > 0 && (
-            <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                ⚡ Quick 1-Tap Adds:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {quickItems.map((dish) => (
-                  <button
-                    key={dish.id}
-                    type="button"
-                    onClick={() => handleStageDish(dish, "full")}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/50 text-[11px] font-medium text-slate-700 transition-all active:scale-95 cursor-pointer shadow-2xs"
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        dish.is_veg ? "bg-emerald-500" : "bg-rose-500"
-                      }`}
-                    />
-                    <span>{dish.name}</span>
-                    <span className="font-bold text-slate-900">₹{dish.price}</span>
-                    <i className="fa-solid fa-plus text-[9px] text-purple-600 ml-0.5" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Staged Items To Be Dispatched */}
-          {stagedAdds.length > 0 && (
-            <div className="pt-2 border-t border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-purple-900">
-                <span>Staged to Add ({stagedAdds.length}):</span>
-                <span>₹{totalStagedAmount}</span>
-              </div>
-
-              <div className="space-y-1.5">
-                {stagedAdds.map((staged, idx) => (
-                  <div
-                    key={`${staged.menuItemId}_${staged.portion}_${idx}`}
-                    className="flex items-center justify-between bg-white border border-purple-200 rounded-xl px-3 py-1.5 text-xs"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-medium text-slate-800 truncate">
-                        {staged.name}{" "}
-                        {staged.portion === "half" ? (
-                          <span className="text-[10px] text-purple-600 font-bold">(Half)</span>
-                        ) : null}
-                      </span>
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        ₹{staged.unitPrice * staged.qty}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateStagedQty(idx, -1)}
-                        className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs"
-                      >
-                        −
-                      </button>
-                      <span className="w-5 text-center font-bold font-mono text-xs text-slate-800">
-                        {staged.qty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateStagedQty(idx, 1)}
-                        className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <AdminButton
-                variant="primary"
-                size="sm"
-                leftIcon="fa-fire"
-                isLoading={isSubmitting}
-                disabled={!orderLoaded}
-                onClick={handleFireStagedItems}
-                className="w-full justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold"
-              >
-                Fire {stagedAdds.length} New Item(s) to Kitchen (₹{totalStagedAmount})
-              </AdminButton>
-            </div>
-          )}
-        </div>
-
         {/* SECTION 2: RUNNING ORDER ITEMS LIST */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Active Table Items ({items.length})
+              On the table ({items.length})
             </h4>
             <span className="text-xs font-bold text-slate-900 font-mono">
-              Running Subtotal: ₹{totalRunningAmount}
+              ₹{totalRunningAmount}
             </span>
           </div>
 
@@ -514,7 +352,7 @@ export default function EditRunningOrderModal({
                 const isServed = it.item_status === "served";
 
                 return (
-                  <div key={it.id} className="p-3 flex items-center justify-between gap-3">
+                  <div key={it.id} className="order-line p-3 flex items-center justify-between gap-3">
                     {/* Item info */}
                     <div className="flex items-center gap-2.5 min-w-0">
                       <VegBadge isVeg={isVeg} className="shrink-0" />
@@ -561,7 +399,7 @@ export default function EditRunningOrderModal({
                             }
                           }}
                           className="w-9 h-9 rounded-md hover:bg-white text-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
-                          title="Decrease Quantity"
+                          disabled={isSubmitting} aria-label={`Decrease ${dishName} quantity`}
                         >
                           −
                         </button>
@@ -572,7 +410,7 @@ export default function EditRunningOrderModal({
                           type="button"
                           onClick={() => handleUpdateItemQty(it.id, it.qty + 1)}
                           className="w-9 h-9 rounded-md hover:bg-white text-slate-700 flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
-                          title="Increase Quantity"
+                          disabled={isSubmitting} aria-label={`Increase ${dishName} quantity`}
                         >
                           +
                         </button>
@@ -583,7 +421,7 @@ export default function EditRunningOrderModal({
                         type="button"
                         onClick={() => setPendingRemoveItem(it)}
                         className="w-9 h-9 rounded-lg border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                        title="Remove item"
+                        disabled={isSubmitting} aria-label={`Remove ${dishName}`}
                       >
                         <i className="fa-solid fa-trash-can text-xs" />
                       </button>
@@ -605,7 +443,7 @@ export default function EditRunningOrderModal({
               </span>
               <button
                 type="button"
-                onClick={() => setPendingRemoveItem(null)}
+                autoFocus onClick={() => setPendingRemoveItem(null)}
                 className="text-slate-400 hover:text-slate-600 text-xs"
               >
                 Cancel
@@ -639,13 +477,182 @@ export default function EditRunningOrderModal({
           </div>
         )}
 
-        {/* MODAL FOOTER */}
-        <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-          <div className="text-xs text-slate-500 font-medium">
-            Table total: <strong className="text-slate-900 font-mono">₹{totalRunningAmount}</strong>
+        {/* SECTION 1: SEARCH & QUICK-ADD SECTION */}
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <i className="fa-solid fa-plus-circle text-purple-600" />
+              <span>Add dishes</span>
+            </span>
+            <span className="text-[10px] text-slate-500 font-medium">
+              Review before sending
+            </span>
           </div>
 
-          <AdminButton variant="outline" size="sm" disabled={isSubmitting} onClick={onClose}>
+          {/* Autocomplete Input */}
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i className="fa-solid fa-search text-xs" />
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search dishes" placeholder="Search dishes"
+              className="w-full pl-8 pr-8 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-hidden focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-slate-800 placeholder-slate-400"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search" onClick={() => setSearchQuery("")}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {/* Search Autocomplete Results Dropdown */}
+          {filteredDishes.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 shadow-md max-h-48 overflow-y-auto">
+              {filteredDishes.map((dish) => (
+                <div
+                  key={dish.id}
+                  className="dish-result p-2.5 flex items-center justify-between hover:bg-slate-50 transition-colors"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <VegBadge isVeg={dish.is_veg} className="shrink-0" />
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {dish.name}
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      ₹{dish.price}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {dish.has_half_portion && (
+                      <button
+                        type="button"
+                        onClick={() => handleStageDish(dish, "half")}
+                        className="px-2 py-1 text-[10px] font-bold rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 transition-colors cursor-pointer"
+                      >
+                        + Half (₹{dish.half_price || Math.round(dish.price * 0.6)})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleStageDish(dish, "full")}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-xs transition-colors cursor-pointer"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {searchQuery.trim() && !filteredDishes.length && <p role="status">No available dishes match your search.</p>}
+          {/* Top 5 Frequently Punched Items Strip */}
+          {!searchQuery && quickItems.length > 0 && (
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                Quick picks
+              </span>
+              <div className="quick-picks">
+                {quickItems.map((dish) => (
+                  <button
+                    key={dish.id}
+                    type="button"
+                    onClick={() => handleStageDish(dish, "full")}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/50 text-[11px] font-medium text-slate-700 transition-all active:scale-95 cursor-pointer shadow-2xs"
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        dish.is_veg ? "bg-emerald-500" : "bg-rose-500"
+                      }`}
+                    />
+                    <span>{dish.name}</span>
+                    <span className="font-bold text-slate-900">₹{dish.price}</span>
+                    <i className="fa-solid fa-plus text-[9px] text-purple-600 ml-0.5" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Staged Items To Be Dispatched */}
+          {stagedAdds.length > 0 && (
+            <div className="pt-2 border-t border-slate-200/80 space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-purple-900">
+                <span>Staged to Add ({stagedAdds.length}):</span>
+                <span>₹{totalStagedAmount}</span>
+              </div>
+
+              <div className="space-y-1.5">
+                {stagedAdds.map((staged, idx) => (
+                  <div
+                    key={`${staged.menuItemId}_${staged.portion}_${idx}`}
+                    className="staged-line flex items-center justify-between bg-white border border-purple-200 rounded-xl px-3 py-1.5 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium text-slate-800 truncate">
+                        {staged.name}{" "}
+                        {staged.portion === "half" ? (
+                          <span className="text-[10px] text-purple-600 font-bold">(Half)</span>
+                        ) : null}
+                      </span>
+                      <span className="text-[11px] text-slate-500 font-mono">
+                        ₹{staged.unitPrice * staged.qty}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${staged.name} in draft`} onClick={() => handleUpdateStagedQty(idx, -1)}
+                        className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs"
+                      >
+                        −
+                      </button>
+                      <span className="w-5 text-center font-bold font-mono text-xs text-slate-800">
+                        {staged.qty}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${staged.name} in draft`} onClick={() => handleUpdateStagedQty(idx, 1)}
+                        className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <AdminButton
+                variant="primary"
+                size="sm"
+                leftIcon="fa-fire"
+                isLoading={isSubmitting}
+                disabled={!orderLoaded}
+                onClick={handleFireStagedItems}
+                className="w-full justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold"
+              >
+                Fire {stagedAdds.length} New Item(s) to Kitchen (₹{totalStagedAmount})
+              </AdminButton>
+            </div>
+          )}
+        </div>
+
+        {/* MODAL FOOTER */}
+        <div className="editor-summary">
+          <div className="text-xs text-slate-500 font-medium">
+            Subtotal <strong className="text-slate-900 font-mono">₹{totalRunningAmount}</strong>
+          </div>
+
+          <AdminButton variant="outline" size="sm" disabled={isSubmitting || !!pendingRemoveItem} onClick={onClose}>
             Done
           </AdminButton>
         </div>

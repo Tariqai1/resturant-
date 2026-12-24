@@ -79,7 +79,7 @@ export default function AdminModal({
               </div>
             )}
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug truncate">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words">
                 {title}
               </h3>
               {subtitle && (
@@ -100,7 +100,7 @@ export default function AdminModal({
 
         {/* Content Body */}
         {children && (
-          <div className="px-4 sm:px-6 py-4 flex-1 overflow-y-auto">{children}</div>
+          <div className="px-4 sm:px-6 py-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
         )}
 
         {/* Footer */}

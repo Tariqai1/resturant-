@@ -1,4 +1,5 @@
 "use client";
+import { readDashboard } from "@/lib/read-dashboard";
 import {ThemeButton} from "../../components/Appearance";
 
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -176,7 +177,7 @@ export default function TerminalLoginPage() {
 
     const apiUrl = restoParam ? `/api/auth/pin?resto=${encodeURIComponent(restoParam)}` : "/api/auth/pin";
 
-    fetch(apiUrl)
+    readDashboard(apiUrl)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!isMounted || !data) return;
