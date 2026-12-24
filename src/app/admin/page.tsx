@@ -2519,7 +2519,7 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => setInlineCategoryMode(true)}
-                    className="text-[10px] font-bold text-purple-600 hover:text-purple-800 cursor-pointer flex items-center gap-1"
+                    className="text-xs font-bold text-purple-700 hover:underline cursor-pointer flex items-center gap-1 min-h-9"
                   >
                     <i className="fa-solid fa-plus" />
                     <span>New</span>

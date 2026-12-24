@@ -339,7 +339,7 @@ export default function OnlineOrdersView({
               href={storefrontUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-2xs flex items-center gap-1.5 active:scale-95"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-800 hover:bg-amber-900 text-white transition-all shadow-2xs flex items-center gap-1.5 active:scale-95"
             >
               <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" />
               <span>Open Store</span>
@@ -798,7 +798,7 @@ export default function OnlineOrdersView({
               <button
                 type="button"
                 onClick={handleDownloadQr}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-800 hover:bg-amber-900 text-white transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <i className="fa-solid fa-download" />
                 <span>Download QR</span>

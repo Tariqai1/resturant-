@@ -319,12 +319,12 @@ export default function BulkPriceModal({
           </div>
 
           {/* Row 3: Smart Rounding Options (Mobile Stack, Desktop Inline) */}
-          <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-start sm:items-center gap-2 min-w-0">
               <i className="fa-solid fa-coins text-amber-600 text-sm mt-0.5 sm:mt-0 shrink-0" />
               <div className="min-w-0">
                 <span className="font-bold text-amber-950 block text-xs">Cash Rounding Convenience</span>
-                <span className="text-[10px] text-amber-700 block leading-tight">Rates ko change chutta se bachane ke liye round karein</span>
+                <span className="text-xs text-amber-900 block leading-tight">Rates ko change chutta se bachane ke liye round karein</span>
               </div>
             </div>
             <select

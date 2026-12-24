@@ -1,4 +1,5 @@
 "use client";
+import ModalLayer from "@/components/admin/ui/ModalLayer";
 import { readDashboard } from "@/lib/read-dashboard";
 import { useRestaurantLive } from "@/lib/useRestaurantLive";
 import {KitchenBoard,StationIcon} from "@/components/ServiceStations";
@@ -717,8 +718,9 @@ export default function KitchenDisplayPage() {
 
       {/* 4. Shift & 7-Day Velocity Report Modal (Keeps main screen 100% clean) */}
       {isStatsModalOpen && (
+        <ModalLayer label="Shift analytics" onClose={() => setIsStatsModalOpen(false)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl p-6 space-y-5 overflow-hidden flex flex-col max-h-[85vh]">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl p-4 sm:p-6 space-y-5 overflow-y-auto max-h-[85dvh]">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2.5">
@@ -737,15 +739,15 @@ export default function KitchenDisplayPage() {
 
               <button
                 type="button"
-                onClick={() => setIsStatsModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Close dialog" onClick={() => setIsStatsModalOpen(false)}
+                className="w-11 h-11 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
               >
                 <i className="fa-solid fa-xmark text-sm" />
               </button>
             </div>
 
             {/* Today Quick Stats */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">
                   Orders
@@ -781,7 +783,7 @@ export default function KitchenDisplayPage() {
             </div>
 
             {/* 7-Day Velocity History */}
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+            <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                 Last 7 Days Breakdown
               </h4>
@@ -794,7 +796,7 @@ export default function KitchenDisplayPage() {
                 return (
                   <div
                     key={item.date}
-                    className="p-3 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between gap-4 text-xs"
+                    className="p-3 rounded-xl border border-slate-800 bg-slate-950 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
                       <div className="flex items-center gap-2">
@@ -833,6 +835,7 @@ export default function KitchenDisplayPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
     </div>
   );

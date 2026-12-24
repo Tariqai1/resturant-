@@ -1,4 +1,5 @@
 "use client";
+import ModalLayer from "@/components/admin/ui/ModalLayer";
 
 import { useEffect, useState, useRef } from "react";
 import QRCode from "qrcode";
@@ -406,6 +407,7 @@ export default function ShareMenuModal({
       `}</style>
 
       {/* Modal Backdrop */}
+      <ModalLayer label="Table QR studio" onClose={onClose}>
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200"
         onClick={onClose}
@@ -785,6 +787,7 @@ export default function ShareMenuModal({
           </div>
         </div>
       </div>
+      </ModalLayer>
     </>
   );
 }

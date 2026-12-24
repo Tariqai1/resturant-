@@ -532,7 +532,7 @@ export default function TaxesView() {
             </div>
 
             {/* Printable Content */}
-            <div className="p-6 overflow-y-auto space-y-4 print:p-0" id="printable-tax-statement">
+            <div className="p-6 overflow-y-auto space-y-4 print:p-0" id="printable-tax-statement" tabIndex={0} role="region" aria-label="Tax statement">
               <div className="text-center border-b pb-4">
                 <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">
                   {reportData.restaurantName}

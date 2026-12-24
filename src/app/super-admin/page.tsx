@@ -1,4 +1,5 @@
 "use client";
+import ModalLayer from "@/components/admin/ui/ModalLayer";
 import {useAppearance} from "../../components/Appearance";
 import PlatformOverview from "@/components/PlatformOverview";
 
@@ -1155,6 +1156,8 @@ export default function SuperAdminPage() {
     >
       {/* Dynamic Black & White Theme Engine */}
       <style jsx global>{`
+        .super-admin-light button.bg-gradient-to-r.text-white {color:#fff !important}
+        .super-admin-light .od-modal-layer label {color:#475569 !important}
         /* LIGHT MODE (Apple / Stripe Minimalist White) */
         .super-admin-light {
           --sa-bg: #f8f9fa;
@@ -4119,8 +4122,9 @@ export default function SuperAdminPage() {
 
       {/* MODAL 1: Onboard New Restaurant */}
       {showOnboardModal && (
+        <ModalLayer label="Onboard restaurant" onClose={() => setShowOnboardModal(false)}>
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 animate-scale-up">
+          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-xl w-full p-4 sm:p-6 shadow-2xl space-y-5 animate-scale-up overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#26201B] pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-[#D96B27]/20 border border-[#D96B27]/40 flex items-center justify-center text-[#D96B27]">
@@ -4131,7 +4135,7 @@ export default function SuperAdminPage() {
                   <p className="text-xs text-[#8C8275]">Creates database tenant, tables, and owner account</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => setShowOnboardModal(false)}
                 className="text-[#8C8275] hover:text-white transition-colors cursor-pointer"
               >
@@ -4147,10 +4151,10 @@ export default function SuperAdminPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Restaurant Name *</label>
-                  <input
+                  <label htmlFor="platform-0-1" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Restaurant Name *</label>
+                  <input id="platform-0-1"
                     type="text"
                     required
                     placeholder="e.g. Spice Route Bistro"
@@ -4160,8 +4164,8 @@ export default function SuperAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">GSTIN (Optional)</label>
-                  <input
+                  <label htmlFor="platform-0-2" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">GSTIN (Optional)</label>
+                  <input id="platform-0-2"
                     type="text"
                     placeholder="e.g. 27AAAAA0000A1Z5"
                     value={newResto.gstin}
@@ -4173,8 +4177,8 @@ export default function SuperAdminPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Owner Full Name *</label>
-                  <input
+                  <label htmlFor="platform-0-3" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Owner Full Name *</label>
+                  <input id="platform-0-3"
                     type="text"
                     required
                     placeholder="e.g. Rahul Sharma"
@@ -4184,8 +4188,8 @@ export default function SuperAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Owner Email *</label>
-                  <input
+                  <label htmlFor="platform-0-4" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Owner Email *</label>
+                  <input id="platform-0-4"
                     type="email"
                     required
                     placeholder="owner@spiceroute.com"
@@ -4195,11 +4199,11 @@ export default function SuperAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1 flex items-center gap-1">
+                  <label htmlFor="platform-0-5" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1 flex items-center gap-1">
                     <span>Owner WhatsApp / Phone</span>
                     <span className="text-emerald-400 font-bold">📲</span>
                   </label>
-                  <input
+                  <input id="platform-0-5"
                     type="tel"
                     placeholder="e.g. 9876543210"
                     value={newResto.contactPhone}
@@ -4209,10 +4213,10 @@ export default function SuperAdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Initial Plan</label>
-                  <select
+                  <label htmlFor="platform-0-6" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Initial Plan</label>
+                  <select id="platform-0-6"
                     aria-label="Initial plan" value={newResto.plan}
                     onChange={(e) => setNewResto({ ...newResto, plan: e.target.value })}
                     className="w-full bg-[#12100E] border border-[#2D251F] focus:border-[#D96B27] rounded-lg px-3 py-2 text-white focus:outline-none"
@@ -4223,8 +4227,8 @@ export default function SuperAdminPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Initial Tables</label>
-                  <input
+                  <label htmlFor="platform-0-7" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Initial Tables</label>
+                  <input id="platform-0-7"
                     type="number"
                     min={1}
                     max={50}
@@ -4234,8 +4238,8 @@ export default function SuperAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Owner PIN (4 Digits)</label>
-                  <input
+                  <label htmlFor="platform-0-8" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Owner PIN (4 Digits)</label>
+                  <input id="platform-0-8"
                     type="text"
                     maxLength={4}
                     value={newResto.pin}
@@ -4252,7 +4256,7 @@ export default function SuperAdminPage() {
                 </div>
                 <input
                   type="checkbox"
-                  checked={newResto.seedSampleMenu}
+                  aria-label="Seed starter menu pack" checked={newResto.seedSampleMenu}
                   onChange={(e) => setNewResto({ ...newResto, seedSampleMenu: e.target.checked })}
                   className="w-4 h-4 accent-[#D96B27] rounded cursor-pointer"
                 />
@@ -4277,12 +4281,14 @@ export default function SuperAdminPage() {
             </form>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* MODAL 1.5: Onboard Success & WhatsApp Dispatch */}
       {onboardSuccessModal && (
+        <ModalLayer label="Onboarding complete" onClose={() => setOnboardSuccessModal(null)}>
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up">
+          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-5 animate-scale-up overflow-y-auto">
             <div className="text-center space-y-2">
               <div className="w-14 h-14 bg-emerald-500/10 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto text-emerald-400 text-2xl shadow-lg">
                 🎉
@@ -4382,18 +4388,20 @@ export default function SuperAdminPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* MODAL 2: Edit Plan & Subscription */}
       {editingRestaurant && (
+        <ModalLayer label="Edit subscription" onClose={() => setEditingRestaurant(null)}>
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-5 animate-scale-up overflow-y-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#26201B] pb-4">
               <div>
                 <h3 className="font-bold text-white text-base">Edit Subscription</h3>
                 <p className="text-xs text-[#8C8275]">{editingRestaurant.name}</p>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => setEditingRestaurant(null)}
                 className="text-[#8C8275] hover:text-white cursor-pointer"
               >
@@ -4403,8 +4411,8 @@ export default function SuperAdminPage() {
 
             <div className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Subscription Plan</label>
-                <select
+                <label htmlFor="platform-2-1" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Subscription Plan</label>
+                <select id="platform-2-1"
                   value={editingRestaurant.subscriptionPlan}
                   onChange={(e) =>
                     setEditingRestaurant({
@@ -4421,8 +4429,8 @@ export default function SuperAdminPage() {
               </div>
 
               <div>
-                <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Account Status</label>
-                <select
+                <label htmlFor="platform-2-2" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Account Status</label>
+                <select id="platform-2-2"
                   value={editingRestaurant.subscriptionStatus}
                   onChange={(e) =>
                     setEditingRestaurant({
@@ -5037,18 +5045,20 @@ export default function SuperAdminPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* MODAL 3: Reset Owner Credentials */}
       {resettingOwner && (
+        <ModalLayer label="Owner recovery" onClose={() => setResettingOwner(null)}>
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-scale-up">
+          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-5 animate-scale-up overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#26201B] pb-4">
               <div>
                 <h3 className="font-bold text-white text-base">Reset Owner Credentials</h3>
                 <p className="text-xs text-[#8C8275]">{resettingOwner.name} ({resettingOwner.ownerEmail})</p>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => setResettingOwner(null)}
                 className="text-[#8C8275] hover:text-white cursor-pointer"
               >
@@ -5058,8 +5068,8 @@ export default function SuperAdminPage() {
 
             <form onSubmit={handleResetOwnerSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Set New 4-Digit Terminal PIN</label>
-                <input
+                <label htmlFor="platform-3-1" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Set New 4-Digit Terminal PIN</label>
+                <input id="platform-3-1"
                   type="text"
                   maxLength={4}
                   placeholder="e.g. 1234"
@@ -5070,8 +5080,8 @@ export default function SuperAdminPage() {
               </div>
 
               <div>
-                <label className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Set Direct Password (Optional)</label>
-                <input
+                <label htmlFor="platform-3-2" className="block text-[#A89F91] font-mono uppercase text-[10px] mb-1">Set Direct Password (Optional)</label>
+                <input id="platform-3-2"
                   type="password"
                   placeholder="Minimum 8 characters"
                   value={resetForm.newPassword}
@@ -5087,7 +5097,7 @@ export default function SuperAdminPage() {
                 </div>
                 <input
                   type="checkbox"
-                  checked={resetForm.sendRecoveryEmail}
+                  aria-label="Send magic recovery link" checked={resetForm.sendRecoveryEmail}
                   onChange={(e) => setResetForm({ ...resetForm, sendRecoveryEmail: e.target.checked })}
                   className="w-4 h-4 accent-[#D96B27] rounded cursor-pointer"
                 />
@@ -5112,12 +5122,14 @@ export default function SuperAdminPage() {
             </form>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* MODAL 4: Delete / Archive Confirmation Guard */}
       {deletingRestaurant && (
+        <ModalLayer label="Confirm restaurant action" onClose={() => setDeletingRestaurant(null)}>
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-scale-up">
+          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-5 animate-scale-up overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#26201B] pb-3">
               <div className="flex items-center gap-2.5">
                 <div
@@ -5142,7 +5154,7 @@ export default function SuperAdminPage() {
                   <p className="text-xs text-[#8C8275]">{deletingRestaurant.name}</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => setDeletingRestaurant(null)}
                 className="text-[#8C8275] hover:text-white cursor-pointer"
               >
@@ -5227,11 +5239,13 @@ export default function SuperAdminPage() {
             )}
           </div>
         </div>
+        </ModalLayer>
       )}
       {/* MODAL 5: Restaurant Staff Roster & Admin Creation */}
       {managingStaffResto && (
+        <ModalLayer label="Restaurant staff" onClose={() => setManagingStaffResto(null)}>
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-5 animate-scale-up max-h-[90vh] flex flex-col">
+          <div className="bg-[#181410] border border-[#2E2721] rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-5 animate-scale-up overflow-y-auto max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#26201B] pb-4 flex-shrink-0">
               <div className="flex items-center gap-3">
@@ -5285,8 +5299,8 @@ export default function SuperAdminPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[10px] font-mono text-[#A89F91] uppercase mb-1">Staff Name *</label>
-                    <input
+                    <label htmlFor="platform-5-1" className="block text-[10px] font-mono text-[#A89F91] uppercase mb-1">Staff Name *</label>
+                    <input id="platform-5-1"
                       required
                       type="text"
                       placeholder="e.g. Anand Verma"
@@ -5297,8 +5311,8 @@ export default function SuperAdminPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-mono text-[#A89F91] uppercase mb-1">Role *</label>
-                    <select
+                    <label htmlFor="platform-5-2" className="block text-[10px] font-mono text-[#A89F91] uppercase mb-1">Role *</label>
+                    <select id="platform-5-2"
                       value={newRestoStaff.role}
                       onChange={(e) => {
                         const r = e.target.value;
@@ -5322,8 +5336,8 @@ export default function SuperAdminPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-mono text-[#A89F91] uppercase mb-1">4-Digit PIN *</label>
-                    <input
+                    <label htmlFor="platform-5-3" className="block text-[10px] font-mono text-[#A89F91] uppercase mb-1">4-Digit PIN *</label>
+                    <input id="platform-5-3"
                       required
                       type="password"
                       maxLength={4}
@@ -5562,6 +5576,7 @@ export default function SuperAdminPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* Customer Menu Share & QR Modal */}
@@ -5576,6 +5591,7 @@ export default function SuperAdminPage() {
 
       {/* MODAL: Spotlight Command Palette (Ctrl+K) */}
       {isSpotlightOpen && (
+        <ModalLayer label="Command palette" onClose={() => setIsSpotlightOpen(false)}>
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-16 p-4"
           onClick={() => setIsSpotlightOpen(false)}
@@ -5587,7 +5603,7 @@ export default function SuperAdminPage() {
             {/* Search Input Bar */}
             <div className="flex items-center gap-3 px-5 py-4 border-b border-[#26201B] bg-[#14110E]">
               <i className="fa-solid fa-magnifying-glass text-[#D96B27] text-base" />
-              <input
+              <input aria-label="Search restaurants"
                 type="text"
                 autoFocus
                 value={spotlightQuery}
@@ -5671,10 +5687,12 @@ export default function SuperAdminPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* DRAWER: Executive Feature Cockpit with Live Smartphone Simulator */}
       {cockpitResto && (
+        <ModalLayer label="Restaurant features" onClose={() => setCockpitResto(null)}>
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex justify-end"
           onClick={() => setCockpitResto(null)}
@@ -5962,13 +5980,13 @@ export default function SuperAdminPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                     {/* Escalation Threshold Selector */}
                     <div className="p-3 bg-[#1A1612] border border-[#2D251F] rounded-xl space-y-1.5">
-                      <label className="text-xs font-bold text-white block">
+                      <label htmlFor="escalation-timeout" className="text-xs font-bold text-white block">
                         ⏱️ Manager Escalation Timeout
                       </label>
                       <p className="text-[10px] text-[#8C8275]">
                         Alert shifts from amber to flashing critical red and triggers manager alarm
                       </p>
-                      <select
+                      <select id="escalation-timeout"
                         value={cockpitResto.features?.alarmEscalationSec ?? 90}
                         onChange={(e) => {
                           const val = Number(e.target.value);
@@ -5993,13 +6011,13 @@ export default function SuperAdminPage() {
 
                     {/* Captain WhatsApp Recipient Phone */}
                     <div className="p-3 bg-[#1A1612] border border-[#2D251F] rounded-xl space-y-1.5">
-                      <label className="text-xs font-bold text-white block">
+                      <label htmlFor="captain-phone" className="text-xs font-bold text-white block">
                         📱 Captain / Floor WhatsApp Group Number
                       </label>
                       <p className="text-[10px] text-[#8C8275]">
                         Phone number with country code (e.g. 919876543210) for 1-tap dispatch
                       </p>
-                      <input
+                      <input id="captain-phone"
                         type="text"
                         placeholder="e.g. 919876543210"
                         value={cockpitResto.features?.whatsappCaptainPhone || ""}
@@ -6414,10 +6432,10 @@ export default function SuperAdminPage() {
 
                   <div className="p-4 bg-[#14110E] border border-[#2D251F] rounded-xl space-y-3">
                     <div>
-                      <label className="text-[11px] font-bold text-white block mb-1">
+                      <label htmlFor="platform-7-1" className="text-[11px] font-bold text-white block mb-1">
                         Banner Promo Text (Shown at Top of Menu)
                       </label>
-                      <input
+                      <input id="platform-7-1"
                         type="text"
                         placeholder="FLAT 20% OFF TODAY · Auto-applied on orders above ₹399"
                         value={cockpitResto.offerConfig?.bannerText || ""}
@@ -6437,10 +6455,10 @@ export default function SuperAdminPage() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                       <div>
-                        <label className="text-[10px] font-bold text-stone-400 block mb-1">
+                        <label htmlFor="platform-7-2" className="text-[10px] font-bold text-stone-400 block mb-1">
                           Discount %
                         </label>
-                        <input
+                        <input id="platform-7-2"
                           type="number"
                           value={cockpitResto.offerConfig?.discountPercent ?? 20}
                           onChange={(e) => {
@@ -6458,10 +6476,10 @@ export default function SuperAdminPage() {
                       </div>
 
                       <div>
-                        <label className="text-[10px] font-bold text-stone-400 block mb-1">
+                        <label htmlFor="platform-7-3" className="text-[10px] font-bold text-stone-400 block mb-1">
                           Min Order (₹)
                         </label>
-                        <input
+                        <input id="platform-7-3"
                           type="number"
                           value={cockpitResto.offerConfig?.minOrderValue ?? 399}
                           onChange={(e) => {
@@ -6479,10 +6497,10 @@ export default function SuperAdminPage() {
                       </div>
 
                       <div>
-                        <label className="text-[10px] font-bold text-stone-400 block mb-1">
+                        <label htmlFor="platform-7-4" className="text-[10px] font-bold text-stone-400 block mb-1">
                           Voucher Code
                         </label>
-                        <input
+                        <input id="platform-7-4"
                           type="text"
                           value={cockpitResto.offerConfig?.bounceBackCode || "REPEAT100"}
                           onChange={(e) => {
@@ -6501,10 +6519,10 @@ export default function SuperAdminPage() {
                     </div>
 
                     <div>
-                      <label className="text-[10px] font-bold text-stone-400 block mb-1">
+                      <label htmlFor="platform-7-5" className="text-[10px] font-bold text-stone-400 block mb-1">
                         Mystery Scratch Card Reward Title
                       </label>
-                      <input
+                      <input id="platform-7-5"
                         type="text"
                         placeholder="₹100 OFF on your next visit (Min order ₹499)"
                         value={cockpitResto.offerConfig?.bounceBackReward || ""}
@@ -6584,10 +6602,10 @@ export default function SuperAdminPage() {
                       </div>
 
                       <div>
-                        <label className="text-[10px] font-bold text-stone-300 block mb-1">
+                        <label htmlFor="platform-7-6" className="text-[10px] font-bold text-stone-300 block mb-1">
                           Cart Drawer Headline
                         </label>
-                        <input
+                        <input id="platform-7-6"
                           type="text"
                           placeholder="Frequently Ordered Together"
                           value={cockpitResto.upsellConfig?.headline || ""}
@@ -6984,6 +7002,7 @@ export default function SuperAdminPage() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
     </div>
   );
