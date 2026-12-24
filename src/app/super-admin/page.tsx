@@ -1158,6 +1158,9 @@ export default function SuperAdminPage() {
       <style jsx global>{`
         .super-admin-light button.bg-gradient-to-r.text-white {color:#fff !important}
         .super-admin-light .od-modal-layer label {color:#475569 !important}
+        .super-admin-light .od-modal-layer button[role="switch"][aria-checked="true"] {background:#f1f5f9 !important;border-color:#64748b !important}
+        .super-admin-light .od-modal-layer button[role="switch"] {color:#334155 !important}
+        .super-admin-light .od-modal-layer button[role="switch"] span {color:inherit !important}
         /* LIGHT MODE (Apple / Stripe Minimalist White) */
         .super-admin-light {
           --sa-bg: #f8f9fa;
@@ -4606,7 +4609,7 @@ export default function SuperAdminPage() {
                     const isEnabled = currentFeats[feat.key as keyof typeof currentFeats] ?? DEFAULT_RESTAURANT_FEATURES[feat.key as keyof RestaurantFeatures] ?? false;
 
                     return (
-                      <div
+                      <button type="button" role="switch" aria-checked={Boolean(isEnabled)}
                         key={feat.key}
                         onClick={() =>
                           setEditingRestaurant({
@@ -4617,28 +4620,28 @@ export default function SuperAdminPage() {
                             },
                           })
                         }
-                        className={`flex items-center justify-between p-2 rounded-lg border cursor-pointer transition-all ${
+                        className={`w-full gap-2 text-left flex items-center justify-between p-2 rounded-lg border cursor-pointer transition-all ${
                           isEnabled
                             ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                             : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                         }`}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <span className="flex items-center gap-2.5">
                           <span className="text-base">{feat.icon}</span>
-                          <div>
-                            <div className="font-bold text-xs leading-snug">{feat.label}</div>
-                            <div className="text-[10px] text-[#8C8275]">{feat.desc}</div>
-                          </div>
-                        </div>
+                          <span>
+                            <span className="block font-bold text-xs leading-snug">{feat.label}</span>
+                            <span className="text-[10px] text-[#8C8275]">{feat.desc}</span>
+                          </span>
+                        </span>
 
-                        <div
-                          className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                        <span
+                          className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                             isEnabled ? "bg-[#D96B27] justify-end" : "bg-stone-800 justify-start"
                           }`}
                         >
-                          <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                        </div>
-                      </div>
+                          <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
@@ -4743,7 +4746,7 @@ export default function SuperAdminPage() {
                   </div>
 
                   {/* 2. Mobile Bottom Sheet Drawers Switch */}
-                  <div
+                  <button type="button" role="switch" aria-checked={editingRestaurant.features?.mobileSheetModals !== false}
                     onClick={() => {
                       const cur = editingRestaurant.features || {
                         callWaiter: true,
@@ -4762,33 +4765,33 @@ export default function SuperAdminPage() {
                         },
                       });
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`w-full gap-2 text-left flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       editingRestaurant.features?.mobileSheetModals !== false
                         ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                         : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-2.5">
                       <span className="text-base">📲</span>
-                      <div>
-                        <div className="font-bold text-xs leading-snug">Native Bottom Sheet Modals</div>
-                        <div className="text-[10px] text-[#8C8275]">
+                      <span>
+                        <span className="block font-bold text-xs leading-snug">Native Bottom Sheet Modals</span>
+                        <span className="text-[10px] text-[#8C8275]">
                           Convert modals to bottom sheet drawers with sticky action buttons (never hidden by keyboard)
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
 
-                    <div
-                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                    <span
+                      className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                         editingRestaurant.features?.mobileSheetModals !== false ? "bg-[#D96B27] justify-end" : "bg-stone-800 justify-start"
                       }`}
                     >
-                      <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                    </div>
-                  </div>
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
 
                   {/* 3. Auto Mobile Cards Switch */}
-                  <div
+                  <button type="button" role="switch" aria-checked={editingRestaurant.features?.autoMobileCards !== false}
                     onClick={() => {
                       const cur = editingRestaurant.features || {
                         callWaiter: true,
@@ -4807,30 +4810,30 @@ export default function SuperAdminPage() {
                         },
                       });
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`w-full gap-2 text-left flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       editingRestaurant.features?.autoMobileCards !== false
                         ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                         : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-2.5">
                       <span className="text-base">🖼️</span>
-                      <div>
-                        <div className="font-bold text-xs leading-snug">Auto Mobile Touch Cards</div>
-                        <div className="text-[10px] text-[#8C8275]">
+                      <span>
+                        <span className="block font-bold text-xs leading-snug">Auto Mobile Touch Cards</span>
+                        <span className="text-[10px] text-[#8C8275]">
                           Auto-switch wide 8-column menu table to 1-tap touch cards on phone screens
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
 
-                    <div
-                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                    <span
+                      className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                         editingRestaurant.features?.autoMobileCards !== false ? "bg-[#D96B27] justify-end" : "bg-stone-800 justify-start"
                       }`}
                     >
-                      <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                    </div>
-                  </div>
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
 
                   {/* 4. Customer Live Order Journey Layout */}
                   <div className="pt-2 border-t border-[#26201B] space-y-2">
@@ -5923,7 +5926,7 @@ export default function SuperAdminPage() {
                       const isEnabled = curFeats[feat.key] ?? DEFAULT_RESTAURANT_FEATURES[feat.key] ?? false;
 
                       return (
-                        <div
+                        <button type="button" role="switch" aria-checked={Boolean(isEnabled)}
                           key={feat.key}
                           onClick={() =>
                             setCockpitResto({
@@ -5934,28 +5937,28 @@ export default function SuperAdminPage() {
                               },
                             })
                           }
-                          className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                          className={`w-full gap-2 text-left flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                             isEnabled
                               ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                               : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                           }`}
                         >
-                          <div className="flex items-center gap-3">
+                          <span className="flex items-center gap-3">
                             <span className="text-lg">{feat.icon}</span>
-                            <div>
-                              <div className="font-bold text-xs">{feat.label}</div>
-                              <div className="text-[10px] text-[#8C8275]">{feat.desc}</div>
-                            </div>
-                          </div>
+                            <span>
+                              <span className="block font-bold text-xs">{feat.label}</span>
+                              <span className="text-[10px] text-[#8C8275]">{feat.desc}</span>
+                            </span>
+                          </span>
 
-                          <div
-                            className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                          <span
+                            className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                               isEnabled ? "bg-[#D96B27] justify-end" : "bg-stone-800 justify-start"
                             }`}
                           >
-                            <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                          </div>
-                        </div>
+                            <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
@@ -6076,7 +6079,7 @@ export default function SuperAdminPage() {
                     👨‍🍳 Kitchen Rail &amp; Chef Operations
                   </span>
 
-                  <div
+                  <button type="button" role="switch" aria-checked={cockpitResto.features?.prepTimeTracker !== false}
                     onClick={() => {
                       const cur = cockpitResto.features || DEFAULT_RESTAURANT_FEATURES;
                       setCockpitResto({
@@ -6087,32 +6090,32 @@ export default function SuperAdminPage() {
                         },
                       });
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`w-full gap-2 text-left flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       cockpitResto.features?.prepTimeTracker !== false
                         ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                         : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-3">
                       <span className="text-lg">⏳</span>
-                      <div>
-                        <div className="font-bold text-xs">Live Prep Time Countdown</div>
-                        <div className="text-[10px] text-[#8C8275]">
+                      <span>
+                        <span className="block font-bold text-xs">Live Prep Time Countdown</span>
+                        <span className="text-[10px] text-[#8C8275]">
                           Chefs and waiters can set preparation estimate countdown for each order
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
 
-                    <div
-                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                    <span
+                      className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                         cockpitResto.features?.prepTimeTracker !== false
                           ? "bg-[#D96B27] justify-end"
                           : "bg-stone-800 justify-start"
                       }`}
                     >
-                      <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                    </div>
-                  </div>
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
                 </div>
 
                 {/* Section 3: Mobile & Tablet UI/UX */}
@@ -6186,7 +6189,7 @@ export default function SuperAdminPage() {
                   </div>
 
                   {/* Native Bottom Sheets Toggle */}
-                  <div
+                  <button type="button" role="switch" aria-checked={cockpitResto.features?.mobileSheetModals !== false}
                     onClick={() => {
                       const cur = cockpitResto.features || DEFAULT_RESTAURANT_FEATURES;
                       setCockpitResto({
@@ -6197,35 +6200,35 @@ export default function SuperAdminPage() {
                         },
                       });
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`w-full gap-2 text-left flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       cockpitResto.features?.mobileSheetModals !== false
                         ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                         : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-3">
                       <span className="text-lg">📲</span>
-                      <div>
-                        <div className="font-bold text-xs">Native Bottom Sheet Modals</div>
-                        <div className="text-[10px] text-[#8C8275]">
+                      <span>
+                        <span className="block font-bold text-xs">Native Bottom Sheet Modals</span>
+                        <span className="text-[10px] text-[#8C8275]">
                           Convert modals to bottom sheet drawers with sticky buttons (keyboard friendly)
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
 
-                    <div
-                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                    <span
+                      className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                         cockpitResto.features?.mobileSheetModals !== false
                           ? "bg-[#D96B27] justify-end"
                           : "bg-stone-800 justify-start"
                       }`}
                     >
-                      <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                    </div>
-                  </div>
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
 
                   {/* Auto Mobile Cards Toggle */}
-                  <div
+                  <button type="button" role="switch" aria-checked={cockpitResto.features?.autoMobileCards !== false}
                     onClick={() => {
                       const cur = cockpitResto.features || DEFAULT_RESTAURANT_FEATURES;
                       setCockpitResto({
@@ -6236,32 +6239,32 @@ export default function SuperAdminPage() {
                         },
                       });
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`w-full gap-2 text-left flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       cockpitResto.features?.autoMobileCards !== false
                         ? "bg-[#1E1A16] border-[#D96B27]/40 text-white"
                         : "bg-[#14110E] border-transparent text-[#7D7466] hover:border-[#2D251F]"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-3">
                       <span className="text-lg">🖼️</span>
-                      <div>
-                        <div className="font-bold text-xs">Auto Mobile Touch Cards</div>
-                        <div className="text-[10px] text-[#8C8275]">
+                      <span>
+                        <span className="block font-bold text-xs">Auto Mobile Touch Cards</span>
+                        <span className="text-[10px] text-[#8C8275]">
                           Auto-switch wide 8-column menu table to 1-tap touch cards on phone screens
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
 
-                    <div
-                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                    <span
+                      className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                         cockpitResto.features?.autoMobileCards !== false
                           ? "bg-[#D96B27] justify-end"
                           : "bg-stone-800 justify-start"
                       }`}
                     >
-                      <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                    </div>
-                  </div>
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
                 </div>
 
                 {/* Section 4: White-Label Branding & 5 Dining Themes */}
