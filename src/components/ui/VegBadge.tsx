@@ -10,7 +10,7 @@ interface VegBadgeProps {
  */
 export default function VegBadge({ isVeg, className = "" }: VegBadgeProps) {
   return (
-    <span
+    <span role="img"
       className={`${isVeg ? "veg-indicator" : "nonveg-indicator"} ${className}`}
       title={isVeg ? "Vegetarian" : "Non-Vegetarian"}
       aria-label={isVeg ? "Vegetarian" : "Non-Vegetarian"}

@@ -2118,7 +2118,7 @@ export default function WaiterPortalPage() {
                   Table {viewingBillOrder.restaurant_tables?.table_number || "T--"} Bill Summary
                 </h3>
                 <p className="text-xs text-slate-400">
-                  {viewingBillOrder.order_items.length} items ordered
+                  Order #{viewingBillOrder.id.slice(-6).toUpperCase()} · {viewingBillOrder.order_items.reduce((sum, item) => sum + item.qty, 0)} ordered
                 </p>
               </div>
               <button

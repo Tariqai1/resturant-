@@ -54,22 +54,22 @@ export function Checkout({id,refund=false,done,pos=false}:{pos?:boolean;id:strin
  if(!refund&&result.bill.balance===0)done();
  }catch(e){fail(e instanceof Error?e.message:"Review history before retrying")}finally{lock(false)}
  }
- return <section className="space-y-3 py-3">
+ return <section className="payment-entry space-y-3 py-3">
  {error&&<p role="alert" className="text-red-500">{error}</p>}
  {!bill&&!error&&<p role="status">Loading bill…</p>}
  {bill&&<>
- {!pos&&<p>Order {id}</p>}
- {pos?<div className="pos-breakdown">{[["Discount",bill.discount],["Tax",bill.tax],["Bill total",bill.total],["Received",bill.net]].map(([title,value])=><div className="desk-row" key={title}><span>{title}</span><b>₹{value.toLocaleString("en-IN")}</b></div>)}</div>:<p>Discount ₹{bill.discount} · Tax ₹{bill.tax} · Total ₹{bill.total}</p>}
+ {!pos && refund && <p>Order #{id.slice(-6).toUpperCase()}</p>}
+ {pos?<div className="pos-breakdown">{[["Discount",bill.discount],["Tax",bill.tax],["Bill total",bill.total],["Received",bill.net]].map(([title,value])=><div className="desk-row" key={title}><span>{title}</span><b>₹{value.toLocaleString("en-IN")}</b></div>)}</div>:<div className="payment-breakdown"><span>Discount ₹{bill.discount}</span><span>Tax ₹{bill.tax}</span><span>Total ₹{bill.total}</span></div>}
  <strong aria-live="polite">{refund?"Refundable":"Due"} ₹{refund?bill.net:bill.balance}</strong>
  {bill.transactions.map((t,i)=><p key={i}>{t.type} · {t.mode} ₹{t.amount} · {new Date(t.time).toLocaleString()} {t.reason}</p>)}
  {refund&&<button className="rounded-lg border p-2" onClick={()=>{try{window.print()}catch{fail("Printing failed. Retry printing this receipt.")}}}>Print receipt</button>}
  {(!pos||bill.balance>0)&&<>
  {!refund&&<div className="flex gap-2 items-center"><label>Guests remaining <input className="w-14 border" type="number" min="1" max="100" value={guests} onChange={e=>split(Number(e.target.value))}/></label>
  <button type="button" disabled={!Number.isInteger(guests)||guests<1||guests>100} className="border rounded-lg p-2" onClick={()=>input((Math.round(bill.balance*100/guests)/100).toFixed(2))}>Equal share</button></div>}
- {pos&&<label htmlFor="pos-amount">Payment amount (₹)</label>}
- <input id={pos?"pos-amount":undefined} className="w-full border p-2 rounded-lg" aria-label="Amount" inputMode="decimal" placeholder={refund?"Refund amount":"Amount or leave blank for full balance"} value={amount} onChange={e=>input(e.target.value)}/>
+ {pos ? <label htmlFor="pos-amount">Payment amount (₹)</label> : !refund && <span className="payment-caption">Amount received (₹)</span>}
+ <input id={pos?"pos-amount":undefined} className="w-full border p-2 rounded-lg" aria-label="Amount" inputMode="decimal" placeholder={refund?"Refund amount":"Blank for full balance"} value={amount} onChange={e=>input(e.target.value)}/>
  {refund&&<input className="border rounded-lg p-2" placeholder="Refund reason" value={reason} onChange={e=>explain(e.target.value)}/>}
- <div className="flex gap-2">{["cash","upi","card"].map(m=><button key={m} data-mode={m} disabled={busy} className="rounded-lg bg-emerald-700 p-3 text-white disabled:opacity-50" onClick={()=>record(m)}>{refund?"Record refund":"Record"} {pos&&m==="upi"?"UPI":m}</button>)}</div>
+ <div className="flex gap-2">{["cash","upi","card"].map(m=><button key={m} data-mode={m} disabled={busy} className="rounded-lg bg-emerald-700 p-3 text-white disabled:opacity-50" onClick={()=>record(m)}>{refund?"Record refund":"Record"} {m==="upi"?"UPI":m}</button>)}</div>
  <small>Record only confirmed {refund?"refunds already returned to the customer":"payments received"}. No bank transfer is initiated.</small></>}
  </>}
  </section>

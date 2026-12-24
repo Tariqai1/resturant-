@@ -1,5 +1,6 @@
 "use client";
 
+import ModalLayer from "@/components/admin/ui/ModalLayer";
 import React, { useState, useEffect, useCallback } from "react";
 import AdminButton from "../ui/AdminButton";
 
@@ -510,6 +511,7 @@ export default function TaxesView() {
 
       {/* Printable Statement Modal */}
       {showPrintModal && reportData && (
+        <ModalLayer label="Tax statement" onClose={() => setShowPrintModal(false)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
@@ -522,7 +524,7 @@ export default function TaxesView() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowPrintModal(false)}
+                aria-label="Close dialog" onClick={() => setShowPrintModal(false)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer"
               >
                 <i className="fa-solid fa-xmark text-sm" />
@@ -633,6 +635,7 @@ export default function TaxesView() {
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
     </div>
   );

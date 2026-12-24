@@ -1,5 +1,6 @@
 "use client";
 
+import ModalLayer from "@/components/admin/ui/ModalLayer";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import QRCode from "qrcode";
 
@@ -759,6 +760,7 @@ export default function OnlineOrdersView({
       {/* QR MODAL FOR PACKAGING & SOCIAL SHARING */}
       {/* ======================================================== */}
       {showQrModal && (
+        <ModalLayer label="Packaging and delivery QR" onClose={() => setShowQrModal(false)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 border border-slate-200 animate-in zoom-in-95 duration-150 text-center">
             <div className="flex items-center justify-between">
@@ -767,7 +769,7 @@ export default function OnlineOrdersView({
               </h3>
               <button
                 type="button"
-                onClick={() => setShowQrModal(false)}
+                aria-label="Close dialog" onClick={() => setShowQrModal(false)}
                 className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
               >
                 <i className="fa-solid fa-xmark text-sm" />
@@ -811,6 +813,7 @@ export default function OnlineOrdersView({
             </div>
           </div>
         </div>
+        </ModalLayer>
       )}
     </div>
   );

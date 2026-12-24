@@ -42,7 +42,7 @@ html:not([data-appearance]) .waiter-station .od-modal-layer {
 .quick-order fieldset {min-width:0;overflow:auto;overscroll-behavior:contain;padding:18px 20px}
 .quick-order label {display:block;font-size:14px;font-weight:650}
 .quick-order small {font-weight:450;font-size:12px;color:var(--muted);margin-left:4px}
-.quick-order :is(select,textarea) {display:block;width:100%;min-width:0;margin-top:7px;font-size:16px;line-height:1.4;border-radius:12px;border:1px solid var(--edge);background:var(--subtle);color:var(--copy);padding:12px;resize:vertical;text-overflow:ellipsis}
+.od-modal-layer .quick-order :is(select,textarea) {display:block;width:100%;min-width:0;margin-top:7px;font-size:16px;line-height:1.4;border-radius:12px;border:1px solid var(--edge);background:var(--subtle);color:var(--copy);padding:12px;resize:vertical;text-overflow:ellipsis}
 .quick-order .order-count {margin-block:18px}
 .order-count>div {display:flex;align-items:center;border-radius:13px;background:var(--subtle);border:1px solid var(--edge)}
 .quick-order .order-count input {appearance:textfield;background:transparent;color:var(--copy);border:0;padding:0;width:42px;text-align:center;font-size:16px;font-weight:750}
@@ -51,6 +51,7 @@ html:not([data-appearance]) .waiter-station .od-modal-layer {
 .quick-order button:disabled {opacity:.55;cursor:default}
 .quick-order header button {background:var(--surface);font-size:24px}
 .quick-order .order-count button {color:var(--accent);font-size:22px}
+.quick-order footer {display:block;margin:0;font:inherit;color:inherit}
 .quick-order footer,.editor-summary {border-top:1px solid var(--edge);background:var(--surface)}
 .quick-order .order-total {margin-bottom:14px;font-variant-numeric:tabular-nums}
 .quick-order strong {font-size:21px;letter-spacing:-.03em}
@@ -75,7 +76,7 @@ html:not([data-appearance]) .waiter-station .od-modal-layer {
 .order-editor .dish-result>div:last-child,.order-editor .staged-line>div:last-child {margin-left:auto}
 .order-editor .editor-summary {position:sticky;bottom:-16px;padding-block:10px;margin-top:10px}
 .order-editor .editor-summary strong {font-size:16px}
-.order-editor .editor-summary button {background:var(--action);color:white;border-color:transparent;padding-inline:22px}
+.od-modal-layer .order-editor .editor-summary button {background:var(--action);color:white;border-color:transparent;padding-inline:22px}
 @media(max-width:480px){
   .od-modal-layer:has(.order-editor)>div {padding:8px;align-items:flex-end}
   .od-modal-layer .od-dialog-panel:has(.order-editor) {border-radius:22px 22px 16px 16px}
@@ -98,3 +99,37 @@ html:not([data-appearance]) .waiter-station .od-modal-layer {
 .od-modal-layer .order-editor .text-purple-600:not(.bg-purple-50) {color:var(--accent)}
 .od-modal-layer .order-editor .text-rose-400 {color:var(--danger)}
 .od-modal-layer .order-editor .text-rose-800.bg-white {color:var(--danger)}
+
+.od-modal-layer .order-editor .order-line .text-amber-700:not(.bg-amber-100) {color:var(--accent)}
+html .od-modal-layer .order-editor .bg-rose-50\/90 button.text-slate-400 {color:#872034}
+.od-modal-layer .order-editor .order-line .bg-amber-100 {color:#854200}
+.od-modal-layer .order-editor .quick-picks button {border-color:var(--edge);color:var(--copy)}
+.od-modal-layer .order-editor .quick-picks button:hover {background-color:var(--tint)}
+.od-modal-layer .order-editor .quick-picks button span:nth-child(2) {font-weight:650}
+.od-modal-layer .order-editor .editor-summary {padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.od-modal-layer .order-editor .editor-summary button {min-width:82px}
+.od-modal-layer .payment-entry {padding-block:0;font-size:14px}
+.payment-breakdown {display:flex;gap:6px 12px;justify-content:space-between;flex-wrap:wrap;font-size:13px}
+.od-modal-layer .payment-entry strong {display:block;background:var(--tint);color:var(--accent);border-radius:14px;padding:12px 14px;font-size:21px;letter-spacing:-.02em}
+.od-modal-layer .payment-entry>div {flex-wrap:wrap}
+.od-modal-layer .payment-entry input {border-color:var(--edge);background-color:var(--subtle);padding:10px;color:var(--copy);border-radius:10px;min-width:0}
+.od-modal-layer .payment-entry input::placeholder {color:var(--muted)}
+.od-modal-layer .payment-entry .payment-caption {display:block;margin-bottom:5px;font-weight:650}
+.od-modal-layer .payment-entry button[data-mode] {flex:1;min-width:65px;min-height:54px;padding:6px;font-size:13px;font-weight:650;background:#076453;color:#fff;text-transform:capitalize}
+.od-modal-layer .payment-entry small {display:block;color:var(--muted);font-size:12px}
+.od-modal-layer .payment-entry>div:has(input) {justify-content:space-between}
+.od-modal-layer .payment-entry>div:has(input) button {border-color:var(--edge);border-radius:10px}
+@media(max-width:350px){
+ .quick-order header,.quick-order footer,.quick-order fieldset {padding:14px}
+ .quick-order .order-actions button {font-size:13px}
+ .od-modal-layer .payment-entry>div:has(input) {font-size:13px}
+}
+
+.od-modal-layer > div > div.bg-white:not(.od-dialog-panel) {max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}
+.od-modal-layer .od-dialog-panel > div:last-child button {min-height:44px}
+html[data-appearance=dark] .od-modal-layer .od-dialog-panel .text-purple-700:not(.bg-purple-50,.bg-purple-100) {color:#d3baff}
+html[data-appearance=dark] .od-modal-layer .od-dialog-panel .text-rose-700:not(.bg-rose-50) {color:#ffb5c8}
+html[data-appearance=dark] .od-modal-layer .od-dialog-panel .border-dashed.text-purple-700 {background:#32265c;color:#ebdeff}
+.od-modal-layer .order-editor .bg-rose-50\/90 .text-rose-700 {color:#821735!important}
+.od-modal-layer[aria-label="Bulk price adjustment"] button {min-height:40px}
+.od-modal-layer[aria-label="Bulk price adjustment"] select {min-height:44px}

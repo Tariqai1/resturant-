@@ -1,4 +1,5 @@
 "use client";
+import ModalLayer from "@/components/admin/ui/ModalLayer";
 import { useRestaurantLive } from "@/lib/useRestaurantLive";
 import BillingDesk from "@/components/BillingDesk";
 import ServiceWorkspace from "@/components/admin/views/ServiceWorkspace";
@@ -2454,10 +2455,10 @@ export default function AdminPage() {
         <div className="space-y-4 text-xs">
           {/* Dish Name */}
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-dish-name" className="block font-semibold text-slate-700 mb-1">
               Dish Name *
             </label>
-            <input
+            <input id="od-dish-name"
               type="text"
               required
               value={dishName}
@@ -2511,7 +2512,7 @@ export default function AdminPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="font-semibold text-slate-700">
+                <label htmlFor="od-dish-category" className="font-semibold text-slate-700">
                   Category *
                 </label>
                 {!inlineCategoryMode && (
@@ -2526,7 +2527,7 @@ export default function AdminPage() {
                 )}
               </div>
 
-              <select
+              <select id="od-dish-category"
                 value={dishCategory}
                 onChange={(e) => setDishCategory(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500 bg-white"
@@ -2550,10 +2551,10 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="od-dish-price" className="block font-semibold text-slate-700 mb-1">
                 Full Price (₹) *
               </label>
-              <input
+              <input id="od-dish-price"
                 type="number"
                 required
                 value={dishPrice}
@@ -2668,7 +2669,7 @@ export default function AdminPage() {
 
               <button
                 type="button"
-                onClick={() => setDishHasHalf(!dishHasHalf)}
+                aria-label="Offer half portion" role="switch" aria-checked={dishHasHalf} onClick={() => setDishHasHalf(!dishHasHalf)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
                   dishHasHalf ? "bg-purple-600" : "bg-slate-300"
                 }`}
@@ -2739,7 +2740,7 @@ export default function AdminPage() {
                         type="number"
                         min="20"
                         max="90"
-                        value={halfPercentage}
+                        aria-label="Half portion percentage" value={halfPercentage}
                         onChange={(e) => setHalfPercentage(Number(e.target.value) || 60)}
                         className="w-14 px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-center"
                       />
@@ -2756,7 +2757,7 @@ export default function AdminPage() {
                         type="number"
                         min="1"
                         placeholder="e.g. 170"
-                        value={dishHalfPrice}
+                        aria-label="Half portion price" value={dishHalfPrice}
                         onChange={(e) => setDishHalfPrice(e.target.value)}
                         className="w-full pl-6 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold focus:outline-none focus:border-purple-500"
                       />
@@ -2930,10 +2931,10 @@ export default function AdminPage() {
 
           {/* Short Description */}
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-description" className="block font-semibold text-slate-700 mb-1">
               Short Description
             </label>
-            <textarea
+            <textarea id="od-description"
               rows={2}
               value={dishDesc}
               onChange={(e) => setDishDesc(e.target.value)}
@@ -2948,8 +2949,8 @@ export default function AdminPage() {
               <p className="text-[11px] text-slate-500 mt-0.5">Only enter confirmed ingredients and allergens. The AI will direct guests to staff when these details are blank.</p>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Ingredients</label>
-              <textarea
+              <label htmlFor="od-ingredients" className="block font-semibold text-slate-700 mb-1">Ingredients</label>
+              <textarea id="od-ingredients"
                 rows={2}
                 value={dishIngredients}
                 onChange={(e) => setDishIngredients(e.target.value)}
@@ -2959,8 +2960,8 @@ export default function AdminPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Allergens</label>
-                <input
+                <label htmlFor="od-allergens" className="block font-semibold text-slate-700 mb-1">Allergens</label>
+                <input id="od-allergens"
                   type="text"
                   value={dishAllergens}
                   onChange={(e) => setDishAllergens(e.target.value)}
@@ -2969,8 +2970,8 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Spice level</label>
-                <select
+                <label htmlFor="od-spice-level" className="block font-semibold text-slate-700 mb-1">Spice level</label>
+                <select id="od-spice-level"
                   value={dishSpiceLevel}
                   onChange={(e) => setDishSpiceLevel(e.target.value as "" | "mild" | "medium" | "hot")}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600 text-xs bg-white"
@@ -3015,10 +3016,10 @@ export default function AdminPage() {
       >
         <div className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-category-name" className="block font-semibold text-slate-700 mb-1">
               Category Name *
             </label>
-            <input
+            <input id="od-category-name"
               type="text"
               required
               value={newCategoryName}
@@ -3030,10 +3031,10 @@ export default function AdminPage() {
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-sort-order" className="block font-semibold text-slate-700 mb-1">
               Display Sort Order
             </label>
-            <input
+            <input id="od-sort-order"
               type="number"
               value={newCategoryOrder}
               onChange={(e) => setNewCategoryOrder(e.target.value)}
@@ -3061,10 +3062,10 @@ export default function AdminPage() {
       >
         <div className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-staff-name" className="block font-semibold text-slate-700 mb-1">
               Staff Full Name *
             </label>
-            <input
+            <input id="od-staff-name"
               type="text"
               required
               value={newStaffName}
@@ -3076,10 +3077,10 @@ export default function AdminPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="od-staff-role" className="block font-semibold text-slate-700 mb-1">
                 Role *
               </label>
-              <select
+              <select id="od-staff-role"
                 value={newStaffRole}
                 onChange={(e) => setNewStaffRole(e.target.value as any)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500 bg-white"
@@ -3092,10 +3093,10 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="od-staff-pin" className="block font-semibold text-slate-700 mb-1">
                 4-Digit PIN *
               </label>
-              <input
+              <input id="od-staff-pin"
                 type="password"
                 maxLength={4}
                 required
@@ -3108,10 +3109,10 @@ export default function AdminPage() {
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-staff-phone" className="block font-semibold text-slate-700 mb-1">
               Mobile Phone (Optional)
             </label>
-            <input
+            <input id="od-staff-phone"
               type="tel"
               value={newStaffPhone}
               onChange={(e) => setNewStaffPhone(e.target.value)}
@@ -3140,10 +3141,10 @@ export default function AdminPage() {
       >
         <div className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-edit-staff-name" className="block font-semibold text-slate-700 mb-1">
               Staff Full Name *
             </label>
-            <input
+            <input id="od-edit-staff-name"
               type="text"
               required
               value={editStaffName}
@@ -3155,10 +3156,10 @@ export default function AdminPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="od-edit-staff-role" className="block font-semibold text-slate-700 mb-1">
                 Role *
               </label>
-              <select
+              <select id="od-edit-staff-role"
                 value={editStaffRole}
                 onChange={(e) => setEditStaffRole(e.target.value as any)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-purple-500 bg-white"
@@ -3172,10 +3173,10 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="od-edit-staff-pin" className="block font-semibold text-slate-700 mb-1">
                 Change 4-Digit PIN
               </label>
-              <input
+              <input id="od-edit-staff-pin"
                 type="password"
                 maxLength={4}
                 value={editStaffPin}
@@ -3190,10 +3191,10 @@ export default function AdminPage() {
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="od-edit-staff-phone" className="block font-semibold text-slate-700 mb-1">
               Mobile Phone
             </label>
-            <input
+            <input id="od-edit-staff-phone"
               type="tel"
               value={editStaffPhone}
               onChange={(e) => setEditStaffPhone(e.target.value)}
@@ -3261,6 +3262,7 @@ export default function AdminPage() {
       {/* ADD NEW DINING TABLE MODAL */}
       {/* ======================================================== */}
       {isAddTableModalOpen && (
+        <ModalLayer label="Add table" onClose={() => setIsAddTableModalOpen(false)}>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -3275,7 +3277,7 @@ export default function AdminPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setIsAddTableModalOpen(false)}
+                aria-label="Close dialog" onClick={() => setIsAddTableModalOpen(false)}
                 className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold cursor-pointer"
               >
                 ✕
@@ -3284,10 +3286,10 @@ export default function AdminPage() {
 
             <form onSubmit={handleAddTable} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="od-new-table-name" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Table Number / Name
                 </label>
-                <input
+                <input id="od-new-table-name"
                   type="text"
                   required
                   placeholder="e.g. T07, T08, Rooftop 1"
@@ -3322,6 +3324,7 @@ export default function AdminPage() {
             </form>
           </div>
         </div>
+        </ModalLayer>
       )}
 
       {/* ======================================================== */}

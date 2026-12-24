@@ -188,7 +188,7 @@ export default function BulkPriceModal({
                 Target Category / Scope
               </label>
               <select
-                value={targetCategory}
+                aria-label="Target category" value={targetCategory}
                 onChange={(e) => setTargetCategory(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-purple-600 truncate"
               >
@@ -246,7 +246,7 @@ export default function BulkPriceModal({
                   onClick={() => setDirection("increase")}
                   className={`py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
                     direction === "increase"
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                      ? "bg-emerald-800 text-white border-emerald-800 shadow-xs"
                       : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                   }`}
                 >
@@ -283,7 +283,7 @@ export default function BulkPriceModal({
                     max={mode === "percent" ? 100 : 5000}
                     value={adjustmentValue}
                     onChange={(e) => setAdjustmentValue(Number(e.target.value) || 0)}
-                    className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                    aria-label="Adjustment value" className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">
                     {mode === "percent" ? "%" : "₹"}
@@ -328,7 +328,7 @@ export default function BulkPriceModal({
               </div>
             </div>
             <select
-              value={roundTo}
+              aria-label="Round prices to" value={roundTo}
               onChange={(e) => setRoundTo(Number(e.target.value))}
               className="w-full sm:w-auto px-2.5 py-1.5 border border-amber-300 rounded-lg text-xs font-bold text-amber-900 bg-white shrink-0 truncate"
             >
@@ -353,7 +353,7 @@ export default function BulkPriceModal({
               />
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-48 overflow-y-auto">
+            <div tabIndex={0} role="region" aria-label="Price preview" className="border border-slate-200 rounded-xl overflow-x-auto max-h-48 overflow-y-auto">
               <table className="w-full text-left text-xs min-w-[320px]">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold sticky top-0">
                   <tr>
