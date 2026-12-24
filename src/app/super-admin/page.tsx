@@ -1161,6 +1161,12 @@ export default function SuperAdminPage() {
         .super-admin-light .od-modal-layer button[role="switch"][aria-checked="true"] {background:#f1f5f9 !important;border-color:#64748b !important}
         .super-admin-light .od-modal-layer button[role="switch"] {color:#334155 !important}
         .super-admin-light .od-modal-layer button[role="switch"] span {color:inherit !important}
+        /* The simulated phone keeps its own dark menu theme. */
+        .od-modal-layer .od-phone-preview .text-white {color:#fff !important}
+        .od-modal-layer .od-phone-preview :is(.text-stone-400,.text-stone-500) {color:#cbd5e1 !important}
+        .od-modal-layer .od-phone-preview .text-amber-300 {color:#fde68a !important}
+        .od-modal-layer .od-phone-preview .text-emerald-300 {color:#a7f3d0 !important}
+        .od-modal-layer .od-phone-preview .text-red-300 {color:#fecaca !important}
         /* LIGHT MODE (Apple / Stripe Minimalist White) */
         .super-admin-light {
           --sa-bg: #f8f9fa;
@@ -6802,7 +6808,7 @@ export default function SuperAdminPage() {
               </div>
 
               {/* Right Column: Live Smartphone Simulator */}
-              <div className="w-80 shrink-0 hidden lg:flex flex-col items-center justify-start p-6 bg-[#100D0A] border-l border-[#241E18] space-y-3">
+              <div className="od-phone-preview w-80 shrink-0 hidden lg:flex flex-col items-center justify-start p-6 bg-[#100D0A] border-l border-[#241E18] space-y-3">
                 <div className="flex items-center justify-between w-full font-mono text-[10px] text-stone-400 uppercase">
                   <span>Live Smartphone Screen Mirror</span>
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -6888,7 +6894,7 @@ export default function SuperAdminPage() {
                                 <span>🛎️</span>
                                 <span>Service Bell Active</span>
                               </span>
-                              <span className="font-bold" style={{ color: activeThemeStyles.primary }}>Ring</span>
+                              <span className="font-bold" style={{ color: `color-mix(in srgb, ${activeThemeStyles.primary}, white 52%)` }}>Ring</span>
                             </div>
                           )}
 
@@ -6899,7 +6905,7 @@ export default function SuperAdminPage() {
                           >
                             <div className="flex items-center justify-between">
                               <span className="font-bold text-white">Paneer Butter Masala</span>
-                              <span className="font-mono font-bold" style={{ color: activeThemeStyles.primary }}>₹310</span>
+                              <span className="font-mono font-bold" style={{ color: `color-mix(in srgb, ${activeThemeStyles.primary}, white 52%)` }}>₹310</span>
                             </div>
                             {cockpitResto.features?.dishNotes !== false && (
                               <div className="text-[9px] text-stone-400 italic bg-black/40 px-2 py-0.5 rounded">
@@ -6956,7 +6962,7 @@ export default function SuperAdminPage() {
                         >
                           {cockpitResto.features?.mobileNavStyle !== "sidebar" ? (
                             <div className="flex justify-around text-[9px] font-mono text-stone-400">
-                              <span className="font-bold" style={{ color: activeThemeStyles.primary }}>Floor</span>
+                              <span className="font-bold" style={{ color: `color-mix(in srgb, ${activeThemeStyles.primary}, white 52%)` }}>Floor</span>
                               <span>Tables</span>
                               <span>Kitchen</span>
                               <span>Menu</span>
