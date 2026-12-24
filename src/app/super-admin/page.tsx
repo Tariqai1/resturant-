@@ -5698,18 +5698,18 @@ export default function SuperAdminPage() {
           onClick={() => setCockpitResto(null)}
         >
           <div
-            className="w-full max-w-4xl bg-[#16120E] border-l border-[#2D251F] h-full flex flex-col shadow-2xl overflow-hidden animate-slide-left"
+            className="w-full [overflow-wrap:anywhere] max-w-4xl bg-[#16120E] border-l border-[#2D251F] h-full flex flex-col shadow-2xl overflow-hidden animate-slide-left"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Cockpit Header */}
-            <div className="p-5 border-b border-[#26201B] bg-[#14110E] flex items-center justify-between shrink-0">
+            <div className="p-3 sm:p-5 border-b border-[#26201B] bg-[#14110E] flex flex-wrap items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#D96B27] to-[#B35218] flex items-center justify-center text-2xl shadow-lg shadow-[#D96B27]/20 border border-[#FF8A42]/30">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#D96B27] to-[#B35218] hidden sm:flex items-center justify-center text-2xl shadow-lg shadow-[#D96B27]/20 border border-[#FF8A42]/30">
                   {cockpitResto.theme === "crimson" ? "🍷" : "🥘"}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white tracking-tight">{cockpitResto.name}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-bold text-white tracking-tight">{cockpitResto.name}</h2>
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
                       {cockpitResto.subscriptionPlan} Plan
                     </span>
@@ -5741,7 +5741,7 @@ export default function SuperAdminPage() {
                   <span>Launch POS</span>
                 </button>
                 <button
-                  type="button"
+                  type="button" aria-label="Close dialog"
                   onClick={() => setCockpitResto(null)}
                   className="p-2 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800 transition-colors cursor-pointer"
                 >
@@ -5753,7 +5753,7 @@ export default function SuperAdminPage() {
             {/* Main Split Body: Left Controls, Right Smartphone Simulator */}
             <div className="flex-1 flex overflow-hidden min-h-0">
               {/* Left Column: Feature Switchboard & Presets */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-6 text-xs">
                 {/* 1-Click Smart Presets Pack */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -6580,7 +6580,7 @@ export default function SuperAdminPage() {
                         <label className="text-[10px] font-bold text-stone-300 block mb-1">
                           Upsell Pairing Strategy
                         </label>
-                        <select
+                        <select aria-label="Upsell pairing strategy"
                           value={cockpitResto.upsellConfig?.strategy || "smart_ai"}
                           onChange={(e) => {
                             const val = e.target.value as UpsellStrategy;
@@ -6634,7 +6634,7 @@ export default function SuperAdminPage() {
                           Number of smart pairings displayed simultaneously in review drawer
                         </span>
                       </div>
-                      <select
+                      <select aria-label="Maximum recommendations in cart"
                         value={cockpitResto.upsellConfig?.maxItems ?? 3}
                         onChange={(e) => {
                           const val = Number(e.target.value) || 3;
@@ -6981,7 +6981,7 @@ export default function SuperAdminPage() {
             </div>
 
             {/* Sticky Cockpit Footer */}
-            <div className="p-4 bg-[#14110E] border-t border-[#26201B] flex items-center justify-between shrink-0">
+            <div className="p-2 sm:p-4 bg-[#14110E] border-t border-[#26201B] flex items-center justify-between shrink-0">
               <button
                 type="button"
                 onClick={() => setCockpitResto(null)}

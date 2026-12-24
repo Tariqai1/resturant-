@@ -441,7 +441,7 @@ export default function ShareMenuModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               title="Close modal"
             >
               <i className="fa-solid fa-xmark text-sm" />
@@ -456,7 +456,7 @@ export default function ShareMenuModal({
               {/* ======================================================== */}
               <div className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col items-center">
                 <div className="w-full max-w-[340px] flex flex-col items-center">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 font-mono flex items-center gap-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2 font-mono flex items-center gap-1.5">
                     <i className="fa-solid fa-eye text-purple-600 text-xs" />
                     <span>Live Standee Card Preview</span>
                   </div>
@@ -528,7 +528,7 @@ export default function ShareMenuModal({
                           className="w-40 h-40 object-contain rounded-lg"
                         />
                       ) : (
-                        <div className="w-40 h-40 flex items-center justify-center text-xs text-slate-400 bg-slate-100 rounded-lg">
+                        <div className="w-40 h-40 flex items-center justify-center text-xs text-slate-600 bg-slate-100 rounded-lg">
                           Generating QR...
                         </div>
                       )}
@@ -595,7 +595,7 @@ export default function ShareMenuModal({
                       <i className="fa-solid fa-chevron-left text-xs" />
                     </button>
 
-                    <select
+                    <select aria-label="Dining table"
                       value={selectedTableIndex}
                       onChange={(e) => setSelectedTableIndex(Number(e.target.value))}
                       className="flex-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-900 cursor-pointer focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 shadow-2xs"
@@ -711,7 +711,7 @@ export default function ShareMenuModal({
                       <i className="fa-solid fa-download text-[10px]" />
                       <span>Download Raw QR Symbol Only</span>
                     </button>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-600">
                       Print format: 4x6 / A5 Acrylic Stand
                     </span>
                   </div>
@@ -730,7 +730,7 @@ export default function ShareMenuModal({
                   <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500">
                     <input
                       type="text"
-                      readOnly
+                      aria-label="Customer menu link" readOnly
                       value={customerMenuUrl}
                       className="min-w-0 flex-1 px-3.5 py-2 text-xs font-mono text-slate-700 bg-transparent outline-none select-all"
                     />

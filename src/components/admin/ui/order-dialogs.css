@@ -133,3 +133,19 @@ html[data-appearance=dark] .od-modal-layer .od-dialog-panel .border-dashed.text-
 .od-modal-layer .order-editor .bg-rose-50\/90 .text-rose-700 {color:#821735!important}
 .od-modal-layer[aria-label="Bulk price adjustment"] button {min-height:40px}
 .od-modal-layer[aria-label="Bulk price adjustment"] select {min-height:44px}
+
+/* Keep the platform dialogs legible over both the warm and monochrome palettes. */
+.super-admin-light .od-modal-layer :is(.text-stone-300,.text-stone-400,.text-stone-500,[class~="text-[#8C8275]"],[class~="text-[#A89F91]"]) {color:#475569!important}
+.super-admin-light .od-modal-layer [class~="bg-[#16120E]"] {background:#f8fafc}
+.super-admin-light .od-modal-layer .text-emerald-300 {color:#065f46}
+.super-admin-light .od-modal-layer .text-amber-300 {color:#78350f}
+.super-admin-light .od-modal-layer .text-red-300 {color:#991b1b}
+.super-admin-light .od-modal-layer .bg-purple-600.text-white {color:white!important}
+.super-admin-dark .od-modal-layer .text-stone-500 {color:#bcbcc6}
+.super-admin-dark .od-modal-layer button.bg-gradient-to-r.text-white {color:#171717!important}
+.od-modal-layer .od-dialog-panel :is(input:not([type=checkbox],[type=radio]),select,textarea) {color:var(--copy);background-color:var(--surface)}
+html[data-appearance=dark] #printable-tax-statement :is(.text-blue-700,.text-indigo-700) {color:#b7d2ff}
+@media (max-width:640px) {
+ .od-modal-layer[aria-label="Restaurant features"] > div > div {max-height:100dvh}
+ .od-modal-layer[aria-label="Restaurant features"] > div > div > div:first-child {max-height:35dvh;overflow:auto}
+}

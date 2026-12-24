@@ -28,3 +28,19 @@ it("returns the second failure without an endless retry loop", async () => {
   expect((await readDashboard("/api/menu")).status).toBe(503);
   expect(request).toHaveBeenCalledTimes(2);
 });
+
+it("also times out when the body stalls after HTTP 200", async () => {
+  vi.useFakeTimers();
+  const request = vi.fn().mockImplementationOnce((_url, init) =>
+    new Response(new ReadableStream({
+      start(stream) {
+        init.signal.addEventListener("abort", () => stream.error(new Error("Timeout")));
+      }
+    }))
+  ).mockResolvedValueOnce(Response.json({ recovered: true }));
+  vi.stubGlobal("fetch", request);
+  const result = readDashboard("/api/dashboard");
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(await (await result).json()).toEqual({ recovered: true });
+  expect(request).toHaveBeenCalledTimes(2);
+});
